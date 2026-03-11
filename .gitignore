@@ -1,0 +1,32 @@
+# Config local (não versionar chaves)
+config.json
+providers.json
+web_auth.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.spec
+!PowerBI-Doc-Builder-Pro.spec
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Resultados de execução (opcional)
+Resultado/
