@@ -30,6 +30,17 @@ stack-web/site/dist/
 # Aplicacao
 aplicacao/config.json
 
+# Builds e artefatos gerados localmente (Electron, PyInstaller, instalador)
+aplicacao/dist/
+aplicacao/frontend/dist-electron/
+aplicacao/output/
+
+# DAX Studio / Graphviz portáteis — binários ficam só na máquina local (ver README.md)
+aplicacao/daxstudio-portable/**
+!aplicacao/daxstudio-portable/README.txt
+aplicacao/graphviz-portable/**
+!aplicacao/graphviz-portable/README.txt
+
 # IDE
 .idea/
 .vscode/
