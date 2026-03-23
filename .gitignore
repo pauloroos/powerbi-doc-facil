@@ -14,9 +14,21 @@ build/
 *.spec
 !PowerBI-Doc-Builder-Pro.spec
 
-# Frontend
-frontend/node_modules/
-frontend/dist/
+# Frontend do app desktop (aplicacao/frontend)
+aplicacao/frontend/node_modules/
+aplicacao/frontend/dist/
+aplicacao/frontend/build/
+
+# Stack web (modulo separado — ver stack-web/README.md)
+stack-web/frontend-web/node_modules/
+stack-web/frontend-web/dist/
+stack-web/backend/__pycache__/
+stack-web/backend/.venv/
+stack-web/site/node_modules/
+stack-web/site/dist/
+
+# Aplicacao
+aplicacao/config.json
 
 # IDE
 .idea/

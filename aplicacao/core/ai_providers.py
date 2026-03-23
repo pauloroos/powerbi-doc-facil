@@ -1,0 +1,282 @@
+"""
+Unified AI providers for semantic model description generation.
+Supports: Google, OpenAI, Claude, OpenRouter and local OpenAI-compatible APIs.
+"""
+import os
+from typing import Optional
+
+import pandas as pd
+
+from core.localization import get_ai_template, get_error_message, normalize_language
+
+
+def _read_csv_safe(path: str, sep: str = ";"):
+    if not os.path.exists(path):
+        return None
+    try:
+        return pd.read_csv(path, sep=sep, encoding="utf-8")
+    except Exception:
+        return None
+
+
+def get_default_template(language: str = "pt-BR") -> str:
+    return get_ai_template(language)
+
+
+def _build_base_prompt(
+    pasta_arquivos: str,
+    default_prompt: Optional[str] = None,
+    extra_prompt: Optional[str] = None,
+    language: str = "pt-BR",
+) -> str:
+    df_columns = _read_csv_safe(os.path.join(pasta_arquivos, "columns.csv"))
+    df_measures = _read_csv_safe(os.path.join(pasta_arquivos, "measures.csv"))
+    df_relationships = _read_csv_safe(os.path.join(pasta_arquivos, "relationships.csv"))
+    if df_columns is None or df_measures is None or df_relationships is None:
+        return ""
+
+    tables_preview = (
+        df_columns[["tableName", "name"]].drop_duplicates().head(20).to_string(index=False)
+        if "tableName" in df_columns.columns and "name" in df_columns.columns
+        else ""
+    )
+    measures_preview = (
+        df_measures[["name", "expression"]].head(10).to_string(index=False)
+        if "name" in df_measures.columns and "expression" in df_measures.columns
+        else ""
+    )
+    rel_preview = (
+        df_relationships[["relationship"]].head(10).to_string(index=False)
+        if "relationship" in df_relationships.columns
+        else ""
+    )
+
+    base = default_prompt or get_default_template(language)
+    return base.format(
+        tables=tables_preview,
+        measures=measures_preview,
+        relationships=rel_preview,
+        extra_instructions=(extra_prompt or "").strip(),
+    )
+
+
+def generate(
+    pasta_arquivos: str,
+    config: dict,
+    extra_prompt: Optional[str] = None,
+    language: str = "pt-BR",
+) -> str:
+    provider_type = (config.get("provider_type") or "google").lower()
+    language = normalize_language(language)
+    default_prompt = config.get("default_prompt") or ""
+    prompt = _build_base_prompt(
+        pasta_arquivos,
+        default_prompt=default_prompt or None,
+        extra_prompt=extra_prompt,
+        language=language,
+    )
+    if not prompt:
+        return get_error_message("csv_missing", language)
+
+    if provider_type == "google":
+        return _generate_google(config, prompt, language)
+    if provider_type == "openai":
+        return _generate_openai(config, prompt, language)
+    if provider_type == "claude":
+        return _generate_claude(config, prompt, language)
+    if provider_type == "openrouter":
+        return _generate_openrouter(config, prompt, language)
+    if provider_type == "local":
+        return _generate_local(config, prompt, language)
+    return get_error_message("provider_unsupported", language, provider_type=provider_type)
+
+
+def _generate_google(config: dict, prompt: str, language: str) -> str:
+    api_key = config.get("api_key") or ""
+    if not api_key:
+        return get_error_message("api_key_missing_google", language)
+    try:
+        from google import genai
+
+        client = genai.Client(api_key=api_key)
+        model_id = config.get("model_id") or "gemini-1.5-flash"
+        response = client.models.generate_content(model=model_id, contents=prompt)
+        return (response.text or "").strip()
+    except ImportError:
+        return get_error_message("google_import_missing", language)
+    except Exception as e:
+        return get_error_message("google_generate_error", language, error=str(e))
+
+
+def _generate_openai(config: dict, prompt: str, language: str) -> str:
+    api_key = config.get("api_key") or ""
+    if not api_key:
+        return get_error_message("api_key_missing_openai", language)
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(api_key=api_key)
+        model_id = config.get("model_id") or "gpt-4o-mini"
+        response = client.chat.completions.create(
+            model=model_id,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return (response.choices[0].message.content or "").strip()
+    except ImportError:
+        return get_error_message("openai_import_missing", language)
+    except Exception as e:
+        return get_error_message("openai_generate_error", language, error=str(e))
+
+
+def _generate_claude(config: dict, prompt: str, language: str) -> str:
+    api_key = config.get("api_key") or ""
+    if not api_key:
+        return get_error_message("api_key_missing_claude", language)
+    try:
+        from anthropic import Anthropic
+
+        client = Anthropic(api_key=api_key)
+        model_id = config.get("model_id") or "claude-3-haiku-20240307"
+        msg = client.messages.create(
+            model=model_id,
+            max_tokens=1024,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return (msg.content[0].text if msg.content else "").strip()
+    except ImportError:
+        return get_error_message("claude_import_missing", language)
+    except Exception as e:
+        return get_error_message("claude_generate_error", language, error=str(e))
+
+
+def _generate_openrouter(config: dict, prompt: str, language: str) -> str:
+    api_key = config.get("api_key") or ""
+    model_id = config.get("model_id") or "openai/gpt-4o-mini"
+    if not api_key:
+        return get_error_message("api_key_missing_openrouter", language)
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=api_key)
+        response = client.chat.completions.create(
+            model=model_id,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return (response.choices[0].message.content or "").strip()
+    except ImportError:
+        return get_error_message("openai_import_missing", language)
+    except Exception as e:
+        return get_error_message("openrouter_generate_error", language, error=str(e))
+
+
+def _generate_local(config: dict, prompt: str, language: str) -> str:
+    base_url = (config.get("base_url") or "").rstrip("/")
+    if not base_url:
+        return get_error_message("base_url_missing_local", language)
+    model_id = config.get("model_id") or ""
+    if not model_id:
+        return get_error_message("model_id_missing_local", language)
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(base_url=base_url, api_key=config.get("api_key") or "ollama")
+        response = client.chat.completions.create(
+            model=model_id,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return (response.choices[0].message.content or "").strip()
+    except ImportError:
+        return get_error_message("openai_import_missing", language)
+    except Exception as e:
+        return get_error_message("local_generate_error", language, error=str(e))
+
+
+def list_models(provider_type: str, api_key: Optional[str] = None, base_url: Optional[str] = None) -> list[dict]:
+    provider_type = (provider_type or "google").lower()
+    if provider_type == "google":
+        return _list_models_google(api_key or "")
+    if provider_type == "openai":
+        return _list_models_openai(api_key or "")
+    if provider_type == "claude":
+        return _list_models_claude(api_key or "")
+    if provider_type == "openrouter":
+        return _list_models_openrouter(api_key or "")
+    if provider_type == "local":
+        return _list_models_local(base_url or "")
+    return []
+
+
+def _list_models_google(api_key: str) -> list[dict]:
+    if not api_key:
+        return []
+    try:
+        from google import genai
+
+        client = genai.Client(api_key=api_key)
+        models = []
+        for m in client.models.list():
+            name = getattr(m, "name", None) or ""
+            if name and "gemini" in name.lower():
+                display = getattr(m, "display_name", None) or name
+                models.append({"id": name, "name": display})
+        return models[:50]
+    except Exception:
+        return []
+
+
+def _list_models_openai(api_key: str) -> list[dict]:
+    if not api_key:
+        return []
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(api_key=api_key)
+        page = client.models.list()
+        return [{"id": m.id, "name": m.id} for m in (page.data or []) if m.id][:50]
+    except Exception:
+        return []
+
+
+def _list_models_claude(api_key: str) -> list[dict]:
+    if not api_key:
+        return []
+    return [
+        {"id": "claude-3-5-sonnet-20241022", "name": "Claude 3.5 Sonnet"},
+        {"id": "claude-3-5-haiku-20241022", "name": "Claude 3.5 Haiku"},
+        {"id": "claude-3-opus-20240229", "name": "Claude 3 Opus"},
+        {"id": "claude-3-sonnet-20240229", "name": "Claude 3 Sonnet"},
+        {"id": "claude-3-haiku-20240307", "name": "Claude 3 Haiku"},
+    ]
+
+
+def _list_models_openrouter(api_key: str) -> list[dict]:
+    if not api_key:
+        return []
+    try:
+        import urllib.request
+
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/models",
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = __import__("json").load(r)
+        models = data.get("data", []) if isinstance(data, dict) else []
+        return [{"id": m.get("id", ""), "name": m.get("name", m.get("id", ""))} for m in models if m.get("id")][:80]
+    except Exception:
+        return []
+
+
+def _list_models_local(base_url: str) -> list[dict]:
+    if not base_url:
+        return []
+    try:
+        import urllib.request
+
+        req = urllib.request.Request(f"{base_url.rstrip('/')}/api/tags")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            data = __import__("json").load(r)
+        models = data.get("models", []) if isinstance(data, dict) else []
+        return [{"id": m.get("name", ""), "name": m.get("name", "")} for m in models if m.get("name")][:50]
+    except Exception:
+        return []

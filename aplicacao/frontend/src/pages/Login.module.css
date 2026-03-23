@@ -1,0 +1,35 @@
+.backLink {
+  display: inline-block;
+  margin-bottom: var(--space-4);
+  font-size: 0.9375rem;
+  color: var(--fg-tertiary);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.backLink:hover {
+  color: var(--fg-primary);
+  text-decoration: none;
+}
+
+.form {
+  max-width: 400px;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.cancelLink {
+  font-size: 0.9375rem;
+  color: var(--fg-tertiary);
+  text-decoration: none;
+}
+
+.cancelLink:hover {
+  color: var(--fg-primary);
+  text-decoration: none;
+}

@@ -1,0 +1,49 @@
+TERMOS DE USO - POWER BI DOC FACIL
+
+Ultima atualizacao: 16/03/2026
+
+Este documento foi incluido para teste do fluxo do instalador.
+Substitua o texto abaixo pela sua versao juridica final antes de distribuir o aplicativo a clientes.
+
+1. LICENCA DE USO
+
+O Power BI Doc Facil e licenciado, nao vendido. O usuario recebe uma licenca limitada,
+nao exclusiva e revogavel para instalar e utilizar o software conforme a finalidade prevista.
+
+2. USO PERMITIDO
+
+O usuario pode utilizar o aplicativo para gerar documentacao tecnica relacionada a arquivos
+Power BI e seus artefatos associados, respeitando a legislacao aplicavel e as licencas de
+terceiros eventualmente envolvidas.
+
+3. RESPONSABILIDADES DO USUARIO
+
+O usuario e responsavel por:
+- garantir que possui autorizacao para acessar os arquivos e dados processados;
+- verificar a exatidao da documentacao gerada antes de uso interno ou externo;
+- manter em seguranca chaves de API, credenciais e arquivos confidenciais.
+
+4. COMPONENTES DE TERCEIROS
+
+O aplicativo pode integrar ou empacotar componentes de terceiros. O uso desses componentes
+pode estar sujeito a termos e licencas proprios.
+
+5. LIMITACAO DE RESPONSABILIDADE
+
+O software e fornecido no estado em que se encontra, sem garantias de qualquer natureza,
+na maxima extensao permitida pela lei aplicavel. O uso do aplicativo ocorre por conta e risco
+do usuario.
+
+6. PRIVACIDADE E DADOS
+
+O aplicativo pode processar arquivos locais e, dependendo da configuracao escolhida pelo usuario,
+enviar dados para provedores de IA ou servicos externos. O usuario deve revisar as configuracoes
+e politicas desses provedores antes do uso.
+
+7. ENCERRAMENTO
+
+O descumprimento destes termos pode resultar no encerramento da licenca de uso.
+
+8. CONTATO
+
+Substitua esta secao pelos dados oficiais da sua empresa, responsavel ou canal de suporte.

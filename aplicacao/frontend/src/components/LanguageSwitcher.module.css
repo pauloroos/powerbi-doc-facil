@@ -1,0 +1,123 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-secondary);
+  font-size: 12px;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 170px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg-primary);
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.triggerText {
+  flex: 1 1 auto;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.caret {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgb(15 23 42 / 16%);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover,
+.optionActive {
+  background: color-mix(in srgb, var(--accent-primary, #2563eb) 10%, transparent);
+}
+
+.flag {
+  position: relative;
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  border: 1px solid rgb(15 23 42 / 18%);
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 10%);
+  flex: 0 0 auto;
+}
+
+.flagptBR {
+  background: #1f8f4e;
+}
+
+.flagptBR::before {
+  content: "";
+  position: absolute;
+  inset: 1px 3px;
+  background: #f2c94c;
+  transform: rotate(45deg);
+}
+
+.flagptBR::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: #2952a3;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+}
+
+.flagen {
+  background:
+    linear-gradient(90deg, transparent 0 6px, #ffffff 6px 8px, #b22234 8px 10px, transparent 10px),
+    linear-gradient(transparent 0 4px, #ffffff 4px 6px, #b22234 6px 8px, transparent 8px),
+    linear-gradient(#3c3b6e, #3c3b6e),
+    repeating-linear-gradient(
+      to bottom,
+      #b22234 0 1.6px,
+      #ffffff 1.6px 3.2px
+    );
+  background-size: auto, auto, 8px 6.5px, auto;
+  background-repeat: no-repeat;
+  background-position: 0 0, 0 0, 0 0, 0 0;
+}
+
+.flages {
+  background: linear-gradient(to bottom, #aa151b 0 25%, #f1bf00 25% 75%, #aa151b 75% 100%);
+}

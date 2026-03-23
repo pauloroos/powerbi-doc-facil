@@ -4,6 +4,13 @@ Sistema de geração de documentação técnica para arquivos `.pbix` do Power B
 
 **Este projeto é um novo sistema.** A base de extração e documentação foi inspirada no projeto público [PowerBI-Doc-Builder](https://github.com/pauloroos/PowerBI-Doc-Builder). O repositório original permanece intacto e independente.
 
+## Estrutura do repositório
+
+| Pasta | Descrição |
+|-------|-----------|
+| **aplicacao/** | **Aplicativo desktop** (este produto): frontend Electron em `aplicacao/frontend/`, API FastAPI local, core de extração e documentação. Marca e ícones: **somente** `aplicacao/assets/` (veja `aplicacao/assets/README-ICONE.txt`). |
+| **stack-web/** | Código do **serviço web** (frontend + backend + material de design) para extrair depois a um repositório novo. Ver `stack-web/README.md`. |
+
 ## Funcionalidades
 
 - Geração de documentação Word a partir de arquivos `.pbix` (local e offline)
@@ -11,83 +18,103 @@ Sistema de geração de documentação técnica para arquivos `.pbix` do Power B
 - Modo "apenas metadados" (extração sem IA)
 - Configuração de caminhos (DAX Studio, Analysis Services DLL, Power BI Desktop)
 - Verificação de dependências e links para instalação
-- Recursos pagos (organização, versões, aprovações, portal) via backend web
+- Recursos na nuvem (organização, versões, aprovações, portal) via backend em `stack-web/backend/`
 
-## Requisitos
+## Requisitos para desenvolvimento
 
-- Python 3.10+
+- **Python 3.11** (obrigatório: o pacote `pythonnet`, usado na extração do modelo semântico, tem melhor compatibilidade com 3.11 no Windows)
 - Power BI Desktop
-- DAX Studio (dscmd.exe)
-- Graphviz (no PATH)
+- DAX Studio instalado ou `aplicacao/daxstudio-portable/` preenchido
+- Graphviz instalado ou `aplicacao/graphviz-portable/` preenchido
 - Node.js 18+ (para build do frontend)
 
-## Instalação
+## Como rodar o aplicativo desktop (dev)
 
-1. Clone este repositório (privado) em uma pasta separada. **Não use por cima do PowerBI-Doc-Builder público.**
+1. Clone este repositório em uma pasta separada. **Não use por cima do PowerBI-Doc-Builder público.**
 
-2. Crie um ambiente virtual e instale as dependências:
+2. Crie um ambiente virtual com **Python 3.11** e instale as dependências da aplicação:
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate   # Windows
-pip install -r requirements.txt
-```
+   **Windows** — com launcher `py`:
 
-3. Build do frontend:
+   ```bash
+   py -3.11 -m venv .venv
+   .venv\Scripts\activate
+   pip install -r aplicacao/requirements.txt
+   ```
 
-```bash
-cd frontend
-npm install
-npm run build
-cd ..
-```
+   Ou com Python 3.11 no PATH:
 
-4. Execute o aplicativo:
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r aplicacao/requirements.txt
+   ```
 
-```bash
-python main.py
-```
+   Confirme a versão antes de criar o venv: `python --version`.
 
-## Instalador Windows
+3. Build do frontend do aplicativo (dentro de `aplicacao/frontend`):
 
-1. Gere o executável: `create_app.bat` (requer `frontend` buildado).
-2. Opcional: use **Inno Setup** para criar um instalador (pasta `installer/`). Veja `installer/README.txt`.
-3. Na primeira execução, use a aba **Dependências** no app para verificar Power BI Desktop, DAX Studio e Graphviz; links oficiais são exibidos.
+   ```bash
+   cd aplicacao/frontend
+   npm install
+   npm run build
+   cd ../..
+   ```
 
-## Estrutura do projeto
+4. Execute o aplicativo (a partir da **raiz do repositório**):
 
-```
-PowerBI-Doc-Builder-Pro/
-├── main.py              # Entrypoint (API + PyWebView)
-├── api/
-│   └── server.py        # API local FastAPI
-├── core/                # Lógica de extração e documentação (adaptada do projeto público)
-│   ├── helpers.py
-│   ├── pbi_extractor.py
-│   ├── diagram_generator.py
-│   ├── ai_description.py
-│   ├── ai_providers.py  # Múltiplos provedores de IA
-│   └── config_providers.py
-├── frontend/            # React (Vite) - UI do aplicativo
-├── assets/              # Ícones e imagens
-├── installer/           # Script Inno Setup para instalador Windows
-└── backend_web/        # API web para recursos pagos (organizações, versões, Stripe, aprovações, portal)
-```
+   ```bash
+   python aplicacao/main.py
+   ```
 
-## Backend web (recursos pagos)
+### Atalhos úteis para desenvolvimento
 
-A pasta `backend_web/` contém a API FastAPI para organizações, projetos, documentos, versões, campos customizáveis, fluxos de aprovação, dashboard, portal de conhecimento e webhook Stripe. Veja `backend_web/README.md` para como executar e configurar.
+- `.\rodar-local.ps1`: inicia o app desktop Electron com API local isolada por sessão.
+- `.\rodar-showcase.ps1`: inicia o Electron diretamente na Home com dados mockados, ideal para screenshots e material do site.
 
-## Configuração
+No modo vitrine, a Home também pode ser aberta no frontend dev por:
 
-Na primeira execução, configure os caminhos em **Configurações**:
+- `http://localhost:5173/showcase/home`
+- `http://localhost:5173/?mock=site`
+
+## Instalador Windows (usuário final)
+
+Para o usuário final, o objetivo é que **baste instalar o app e apontar para o Power BI Desktop**, sem ter que instalar DAX Studio ou Graphviz separadamente.
+
+1. Ícone e marca do app desktop: coloque **`aplicacao/assets/icon.png`** (veja `aplicacao/assets/README-ICONE.txt`).
+2. Coloque os binários portáteis nas pastas abaixo, dentro de `aplicacao/`:
+   - `aplicacao/daxstudio-portable/`  
+     - Deve conter pelo menos `dscmd.exe` na raiz e `bin/Microsoft.AnalysisServices.dll` na pasta `bin` da versão portátil do DAX Studio.
+   - `aplicacao/graphviz-portable/`  
+     - Deve conter uma instalação portátil do Graphviz, com `bin/dot.exe`.
+3. Faça o build do frontend do app em `aplicacao/frontend`.
+4. Gere os executáveis com `aplicacao/create_app.bat` ou `aplicacao/build_full.bat` (Electron + API PyInstaller). O instalador Inno Setup está em `aplicacao/installer/` — veja `aplicacao/installer/README.txt`.
+5. Na primeira execução do app instalado:
+   - o app priorizará o DAX Studio portátil embutido, quando a pasta existir;
+   - a DLL `Microsoft.AnalysisServices.dll` será resolvida a partir de `daxstudio-portable/bin`;
+   - o Graphviz portátil será usado antes de instalações no sistema;
+   - o usuário normalmente só precisa configurar o caminho do **Power BI Desktop** em Configurações.
+
+## Stack web (outro repositório no futuro)
+
+Tudo que não é o app desktop está em **`stack-web/`** (`frontend-web`, `backend`, `interface-design`). Consulte `stack-web/README.md` e os `README.md` dentro de cada pasta.
+
+## Configuração do aplicativo
+
+Na primeira execução a partir do código-fonte, ainda é possível configurar todos os caminhos manualmente em **Configurações**:
 
 - **DAX Studio CLI** (`dscmd.exe`)
 - **Analysis Services DLL** (`Microsoft.AnalysisServices.dll`)
 - **Power BI Desktop** (`PBIDesktop.exe`)
 - **API Key** (Gemini ou outro provedor)
 
-As configurações são salvas em `config.json` na pasta do aplicativo.
+Já na versão empacotada para o usuário final:
+
+- Os caminhos de **DAX Studio CLI** e **Analysis Services DLL** são resolvidos automaticamente a partir da pasta `daxstudio-portable` embutida no instalador, quando existir.
+- O Graphviz portátil é detectado a partir da pasta `graphviz-portable` (quando existir).
+- O usuário tipicamente precisa apenas configurar o caminho do **Power BI Desktop**.
+
+As configurações da API empacotada ficam em `%LOCALAPPDATA%\PowerBI-Doc-Facil\`.
 
 ## Licença e referência
 

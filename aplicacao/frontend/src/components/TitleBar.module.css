@@ -1,0 +1,88 @@
+.titlebar {
+  height: 40px;
+  min-height: 40px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  -webkit-app-region: drag;
+  app-region: drag;
+  font-weight: 500;
+}
+
+.dragRegion {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-left: var(--space-4);
+  min-width: 0;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.logo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.appName {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.languageWrap {
+  display: flex;
+  align-items: center;
+  padding-right: var(--space-3);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.controls {
+  display: flex;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.controlBtn {
+  appearance: none;
+  padding: 0;
+  margin: 0;
+  border: none;
+  width: 46px;
+  height: 40px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+  color: var(--fg-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.controlBtn:hover {
+  background: var(--border-subtle);
+  color: var(--fg-primary);
+}
+
+.controlBtn:focus-visible {
+  outline: 2px solid var(--border-focus, #0a84ff);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.controlBtnClose:hover {
+  background: var(--error);
+  color: white;
+}

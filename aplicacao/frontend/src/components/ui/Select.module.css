@@ -1,0 +1,48 @@
+.field {
+  margin-bottom: var(--space-5);
+}
+
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+  color: var(--fg-primary);
+}
+
+.select {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--control-bg);
+  color: var(--fg-primary);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.select:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.select:focus {
+  border-color: var(--border-focus);
+}
+
+.selectError {
+  border-color: var(--error);
+}
+
+.error {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--error);
+}
+
+.help {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--fg-tertiary);
+}

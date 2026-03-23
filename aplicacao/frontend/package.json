@@ -1,0 +1,58 @@
+{
+  "name": "powerbi-doc-facil-app-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "electron:dev": "electron .",
+    "electron:start": "set NODE_ENV=production&& electron .",
+    "electron:pack": "python scripts/sync_brand_assets.py && npm run build && electron-builder --win dir && node scripts/patch-exe-icon.cjs"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.22.0",
+    "recharts": "^2.15.4"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.55",
+    "@types/react-dom": "^18.2.19",
+    "@vitejs/plugin-react": "^4.2.1",
+    "electron": "^41.0.2",
+    "electron-builder": "^26.0.12",
+    "rcedit": "^5.0.2",
+    "typescript": "^5.3.3",
+    "vite": "^7.3.1"
+  },
+  "build": {
+    "appId": "com.powerbidocfacil.desktop",
+    "productName": "Power BI Doc Facil",
+    "icon": "build/icon.ico",
+    "directories": {
+      "output": "dist-electron",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "dist/favicon.ico",
+      "dist/favicon.png",
+      "dist/favicon.svg",
+      "dist/pbi-ajuda-*.png"
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "artifactName": "Power-BI-Doc-Facil-${version}.${ext}",
+      "signAndEditExecutable": false
+    }
+  }
+}

@@ -1,0 +1,294 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+.dialog {
+  position: relative;
+  width: min(1120px, 100%);
+  max-height: min(88vh, 920px);
+  overflow: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-elevated), 0 24px 80px rgba(0, 0, 0, 0.2);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.header > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  width: 100%;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--fg-primary);
+}
+
+.text {
+  margin: var(--space-2) 0 0;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--fg-secondary);
+}
+
+.closeButton {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--fg-primary);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.closeButton:hover {
+  background: rgba(0, 128, 128, 0.06);
+  border-color: rgba(0, 128, 128, 0.22);
+}
+
+.apoiaSection {
+  margin-bottom: var(--space-6);
+}
+
+.oneTimeSection {
+  margin-bottom: var(--space-2);
+}
+
+.sectionHeading {
+  margin: 0 0 var(--space-2);
+  width: 100%;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--fg-primary);
+  letter-spacing: -0.01em;
+}
+
+.sectionIntro {
+  margin: 0 0 var(--space-4);
+  width: 100%;
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--fg-secondary);
+}
+
+.apoiaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.apoiaCard {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.apoiaCard:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+}
+
+.apoiaCard > div:first-of-type {
+  width: 100%;
+  min-width: 0;
+}
+
+.apoiaHeadline {
+  width: 100%;
+  min-width: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--fg-primary);
+}
+
+.apoiaPlatformHint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--fg-tertiary);
+}
+
+.apoiaDescription {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--fg-secondary);
+}
+
+.apoiaButton {
+  margin-top: auto;
+}
+
+.optionGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.optionCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.optionCard:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+}
+
+.optionTop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.amount {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--fg-primary);
+  line-height: 1;
+}
+
+.methods {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--fg-tertiary);
+}
+
+.optionTitle {
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--fg-primary);
+}
+
+.optionDescription,
+.optionBenefit,
+.optionNote {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.optionDescription {
+  font-size: 0.9rem;
+  color: var(--fg-primary);
+}
+
+.optionBenefit {
+  font-size: 0.88rem;
+  color: var(--fg-secondary);
+}
+
+.optionNote {
+  font-size: 0.84rem;
+  color: var(--fg-tertiary);
+}
+
+.optionButton {
+  margin-top: auto;
+}
+
+.disclaimerBlock {
+  margin-top: var(--space-4);
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--fg-secondary);
+}
+
+.disclaimerFollow {
+  margin: var(--space-2) 0 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--fg-secondary);
+}
+
+.inlineLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  transition: color 0.2s ease;
+}
+
+.inlineLink:hover {
+  color: var(--accent-hover);
+}
+
+@media (max-width: 1280px) {
+  .optionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .dialog {
+    padding: var(--space-4);
+  }
+
+  .header {
+    align-items: stretch;
+  }
+
+  .apoiaGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .optionGrid {
+    grid-template-columns: 1fr;
+  }
+}

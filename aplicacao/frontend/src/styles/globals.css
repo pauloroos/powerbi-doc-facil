@@ -1,0 +1,164 @@
+:root {
+  /* === Paleta de marca (fixa) === */
+  --brand-teal: #008080;
+  --brand-blue-dark: #1e3a8a;
+  --brand-blue: #3b82f6;
+  --brand-yellow: #fbbf24;
+  --brand-white: #ffffff;
+  --brand-gray: #e5e7eb;
+
+  /* === Cores semânticas (tema claro padrão) === */
+  /* Superfícies */
+  --color-bg: var(--brand-gray);
+  --color-surface: var(--brand-white);
+  --color-surface-elevated: var(--brand-white);
+
+  /* Texto */
+  --color-fg-primary: var(--brand-blue-dark);
+  --color-fg-secondary: #374151;
+  --color-fg-tertiary: #6b7280;
+  --color-fg-muted: #9ca3af;
+
+  /* Controles */
+  --color-control-bg: #f9fafb;
+  --color-control-border: rgba(30, 58, 138, 0.15);
+
+  /* Bordas */
+  --color-border-subtle: rgba(30, 58, 138, 0.08);
+  --color-border-default: rgba(30, 58, 138, 0.12);
+  --color-border-strong: rgba(30, 58, 138, 0.2);
+  --color-border-focus: var(--brand-teal);
+
+  /* Ação primária / acentos */
+  --color-accent: var(--brand-teal);
+  --color-accent-hover: #006666;
+
+  /* Semânticas */
+  --color-success: #059669;
+  --color-error: #dc2626;
+  --color-warning: var(--brand-yellow);
+
+  /* Aliases de compatibilidade (evitar uso em código novo) */
+  --bg: var(--color-bg);
+  --bg-subtle: var(--color-control-bg);
+  --surface: var(--color-surface);
+  --surface-elevated: var(--color-surface-elevated);
+  --fg-primary: var(--color-fg-primary);
+  --fg-secondary: var(--color-fg-secondary);
+  --fg-tertiary: var(--color-fg-tertiary);
+  --fg-muted: var(--color-fg-muted);
+  --control-bg: var(--color-control-bg);
+  --control-border: var(--color-control-border);
+  --border-subtle: var(--color-border-subtle);
+  --border-default: var(--color-border-default);
+  --border-strong: var(--color-border-strong);
+  --border-focus: var(--color-border-focus);
+  --accent: var(--color-accent);
+  --accent-hover: var(--color-accent-hover);
+  --success: var(--color-success);
+  --error: var(--color-error);
+  --warning: var(--color-warning);
+  --text: var(--color-fg-primary);
+  --text-muted: var(--color-fg-tertiary);
+
+  /* === Tokens de layout === */
+  /* Raio */
+  --radius: 8px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* Escala de espaçamento (4/8px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-8: 48px;
+  --space-10: 64px;
+  --space: 8px;
+
+  /* Sombras/elevação (leves, para desktop) */
+  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-elevated: 0 8px 24px rgba(15, 23, 42, 0.08);
+
+  /* Tipografia base */
+  --font-family-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.7;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-family-sans);
+  color: var(--color-fg-primary);
+  background: var(--color-bg);
+  line-height: var(--line-height-normal);
+  font-size: var(--font-size-md);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+a.external::after {
+  content: " ↗";
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+button {
+  cursor: pointer;
+  font: inherit;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* Acessibilidade: foco visível */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}

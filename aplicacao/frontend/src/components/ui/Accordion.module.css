@@ -1,0 +1,69 @@
+.accordion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.item {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--surface);
+}
+
+.header {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: transparent;
+  border: none;
+  border-radius: inherit;
+  cursor: pointer;
+  text-align: left;
+  color: var(--fg-primary);
+}
+
+.header:hover {
+  background: rgba(0, 128, 128, 0.04);
+}
+
+.header:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.question {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-tertiary);
+}
+
+.iconOpen {
+  transform: rotate(180deg);
+  transform-origin: center;
+}
+
+.panel {
+  padding: 0 var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--fg-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.panel p {
+  margin: 0 0 var(--space-2);
+}
+
+.panel p:last-child {
+  margin-bottom: 0;
+}
+

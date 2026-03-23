@@ -1,0 +1,42 @@
+.root {
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  font-size: 0.9375rem;
+}
+
+.root p {
+  margin: 0;
+}
+
+.root p + p {
+  margin-top: var(--space-2);
+}
+
+.root code {
+  font-size: 0.9em;
+  background: rgba(30, 58, 138, 0.08);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--fg-primary);
+}
+
+.success {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--success);
+}
+
+.success code {
+  color: var(--fg-primary);
+}
+
+.error {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--error);
+}
+
+.info {
+  background: rgba(0, 128, 128, 0.1);
+  color: var(--fg-secondary);
+}

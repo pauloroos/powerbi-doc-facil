@@ -1,0 +1,36 @@
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_APP_VERSION: string;
+}
+
+interface PyWebViewApi {
+  choose_folder(): Promise<string>;
+  choose_file(title?: string, filetypes?: [string, string][]): Promise<string>;
+  set_processing_mode?(on: boolean): void;
+  open_folder?(path: string): void;
+}
+
+interface ElectronAPI {
+  minimize(): void;
+  toggleMaximize(): void;
+  close(): void;
+  chooseFolder(): Promise<string>;
+  chooseFile(title?: string): Promise<string>;
+  openFolder(path: string): Promise<void> | void;
+  openExternal(url: string): Promise<void>;
+  setProcessingMode(on: boolean): void;
+  getApiRuntimeConfig(): {
+    baseUrl: string;
+    headers: Record<string, string>;
+  };
+}
+
+declare global {
+  interface Window {
+    pywebview?: { api: PyWebViewApi };
+    electronAPI?: ElectronAPI;
+  }
+}
+
+export {};

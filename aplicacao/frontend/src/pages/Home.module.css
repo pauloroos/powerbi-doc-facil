@@ -1,0 +1,184 @@
+/* Home — dashboard com KPIs, gráficos e tabela; design tokens e accent teal */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 100%;
+}
+
+.dashboardSection {
+  width: 100%;
+  min-width: 0;
+}
+
+.metricsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.chartsRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.chartCard {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+}
+
+.chartCard .sectionTitle {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.chartWrap {
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.chartEmpty {
+  font-size: var(--font-size-sm);
+  color: var(--fg-tertiary);
+  text-align: center;
+  padding: var(--space-6) var(--space-4);
+  width: 100%;
+  line-height: var(--line-height-relaxed);
+  background: var(--color-control-bg);
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-subtle);
+}
+
+.recentCard {
+  overflow-x: auto;
+}
+
+.recentCard .sectionTitle {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* KPI grid: 6 cards uniformes */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.kpiCard {
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.kpiLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--fg-tertiary);
+  margin: 0 0 var(--space-2);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kpiValue {
+  font-size: 1.625rem;
+  font-weight: 700;
+  color: var(--fg-primary);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: var(--line-height-tight);
+}
+
+.kpiHint {
+  font-size: 0.75rem;
+  color: var(--fg-tertiary);
+  margin: var(--space-2) 0 0;
+  line-height: 1.35;
+}
+
+.metricsError {
+  font-size: var(--font-size-sm);
+  color: var(--error);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: rgba(220, 38, 38, 0.06);
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.sectionTitle {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--fg-primary);
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+/* Tabela: cabeçalho e linhas alinhados ao design system */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.table thead th {
+  font-weight: 600;
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-tertiary);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--color-control-bg);
+}
+
+.table tbody tr:not(:last-child) td {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.table tbody tr:hover td {
+  background: rgba(0, 128, 128, 0.04);
+}
+
+.colNumber {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chartsRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1400px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .chartsRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

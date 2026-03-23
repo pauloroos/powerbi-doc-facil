@@ -1,0 +1,21 @@
+# Power BI Doc Facil - Python dependencies
+# Requer Python 3.11 (pythonnet no Windows)
+# Core (extração e documentação)
+pythonnet
+pandas
+psutil
+python-docx
+graphviz
+Pillow
+requests
+pywin32
+
+# IA
+google-genai
+openai
+anthropic
+
+# API
+fastapi
+uvicorn[standard]
+pydantic

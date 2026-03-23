@@ -1,0 +1,221 @@
+.securityCard {
+  margin-bottom: var(--space-4);
+  background:
+    radial-gradient(circle at top right, rgba(0, 128, 128, 0.1), transparent 28%),
+    linear-gradient(180deg, rgba(0, 128, 128, 0.04), transparent 80%);
+  border-color: rgba(0, 128, 128, 0.22);
+}
+
+.securityBadge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 10px;
+  margin-bottom: var(--space-3);
+  border-radius: 999px;
+  background: rgba(0, 128, 128, 0.12);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.securityTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--fg-primary);
+}
+
+.securityText {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  color: var(--fg-secondary);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-5);
+}
+
+.list li {
+  margin-bottom: var(--space-3);
+}
+
+.list li:last-child {
+  margin-bottom: 0;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.itemHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.name {
+  font-weight: 500;
+  color: var(--fg-primary);
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.type {
+  font-size: 0.875rem;
+  color: var(--fg-tertiary);
+}
+
+.badge {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  background: var(--accent);
+  color: white;
+  border-radius: var(--radius-sm);
+}
+
+.itemActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.empty {
+  color: var(--fg-tertiary);
+  margin-bottom: var(--space-5);
+}
+
+.inlineLink {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+  color: var(--accent-hover);
+}
+
+.formTitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+  color: var(--fg-primary);
+}
+
+/* Label em cima; select/input + ação na mesma linha; ajuda por baixo (quando existir) */
+.inlineFieldBlock {
+  margin-bottom: var(--space-5);
+}
+
+.inlineControlRow {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.inlineControlRow > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.inlineRowBtn {
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.modelPickerStatus {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--fg-secondary);
+}
+
+.modelPickList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
+}
+
+.modelPickItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3) var(--space-3);
+  text-align: left;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius);
+  background: var(--control-bg);
+  color: var(--fg-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.modelPickItem:hover {
+  border-color: var(--accent);
+  background: rgba(0, 128, 128, 0.06);
+}
+
+.modelPickItem:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.modelPickPrimary {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  word-break: break-word;
+}
+
+.modelPickSecondary {
+  font-size: 0.8rem;
+  color: var(--fg-tertiary);
+  word-break: break-all;
+}
+
+.formActions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.templateActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.placeholdersHelp {
+  margin-top: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--fg-secondary);
+  font-size: 0.85rem;
+}
+
+.placeholdersHelp strong {
+  color: var(--fg-primary);
+}
