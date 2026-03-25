@@ -3,50 +3,59 @@ import { openExternalUrl } from "../desktop-api";
 import { useI18n } from "../i18n";
 import styles from "./Organization.module.css";
 
+/** Site oficial: informações e lista de espera do Power BI Doc Fácil Hub (PBI Hub). */
+const HUB_SITE_URL = "https://www.powerbidocfacil.com.br";
+
 export function Organization() {
   const { language } = useI18n();
   const copy = {
     "pt-BR": {
       title: "Minha Organização",
-      subtitle: "Esse recurso está em desenvolvimento e será lançado em breve para centralizar projetos, times, documentos e colaboração.",
+      subtitle:
+        "O Power BI Doc Fácil Hub (PBI Hub) está em desenvolvimento: gestão na nuvem para centralizar projetos, times, documentos e colaboração.",
       badge: "Em breve",
-      heroTitle: "Uma área completa para gestão da documentação do seu time",
-      description: "Aqui você poderá conectar sua organização, acompanhar projetos, controlar versões, compartilhar documentos e organizar o conhecimento técnico em um só lugar.",
-      teamsTitle: "Projetos e times",
-      teamsText: "Estruture áreas, responsáveis e iniciativas de documentação.",
-      versionTitle: "Versionamento",
-      versionText: "Acompanhe histórico, comparações e evolução dos modelos semânticos.",
-      portalTitle: "Portal interno",
-      portalText: "Publique documentação para consulta rápida por BI, dados e negócio.",
-      learnMore: "Saber mais",
+      heroTitle: "Escale a documentação do seu time com o Hub",
+      description:
+        "Gestão na nuvem, histórico de versões, fluxos de aprovação e um portal para o time encontrar a documentação — complementando o que você já faz no app desktop.",
+      teamsTitle: "Organização centralizada",
+      teamsText: "Um só lugar para modelos, versões e anexos — menos planilhas e pastas espalhadas.",
+      versionTitle: "Versões e aprovações",
+      versionText: "Saiba o que mudou entre entregas e defina etapas antes de publicar a documentação oficial — com trilha para auditoria.",
+      portalTitle: "Portal de conhecimento",
+      portalText: "Consulte documentação e contexto pelo navegador, alinhando negócio, TI e governança.",
+      learnMore: "Clique aqui para saber mais",
     },
     en: {
       title: "My Organization",
-      subtitle: "This feature is under development and will be released soon to centralize projects, teams, documents, and collaboration.",
+      subtitle:
+        "Power BI Doc Fácil Hub (PBI Hub) is in development: cloud management to centralize projects, teams, documents, and collaboration.",
       badge: "Coming soon",
-      heroTitle: "A complete area to manage your team's documentation",
-      description: "Here you will be able to connect your organization, track projects, manage versions, share documents, and organize technical knowledge in one place.",
-      teamsTitle: "Projects and teams",
-      teamsText: "Structure areas, owners, and documentation initiatives.",
-      versionTitle: "Versioning",
-      versionText: "Track history, comparisons, and the evolution of semantic models.",
-      portalTitle: "Internal portal",
-      portalText: "Publish documentation for quick consultation by BI, data, and business teams.",
-      learnMore: "Learn more",
+      heroTitle: "Scale your team's documentation with the Hub",
+      description:
+        "Cloud management, version history, approval workflows, and a portal for the team to find documentation — complementing what you already do in the desktop app.",
+      teamsTitle: "Centralized organization",
+      teamsText: "One place for models, versions, and attachments — fewer spreadsheets and scattered folders.",
+      versionTitle: "Versions and approvals",
+      versionText: "See what changed between deliveries and define steps before publishing official documentation — with an audit trail.",
+      portalTitle: "Knowledge portal",
+      portalText: "Browse documentation and context in the browser, aligning business, IT, and governance.",
+      learnMore: "Click here to learn more",
     },
     es: {
       title: "Mi Organización",
-      subtitle: "Esta funcionalidad está en desarrollo y será lanzada pronto para centralizar proyectos, equipos, documentos y colaboración.",
+      subtitle:
+        "Power BI Doc Fácil Hub (PBI Hub) está en desarrollo: gestión en la nube para centralizar proyectos, equipos, documentos y colaboración.",
       badge: "Próximamente",
-      heroTitle: "Un área completa para gestionar la documentación de tu equipo",
-      description: "Aquí podrás conectar tu organización, seguir proyectos, controlar versiones, compartir documentos y organizar el conocimiento técnico en un solo lugar.",
-      teamsTitle: "Proyectos y equipos",
-      teamsText: "Estructura áreas, responsables e iniciativas de documentación.",
-      versionTitle: "Versionado",
-      versionText: "Acompaña historial, comparaciones y evolución de los modelos semánticos.",
-      portalTitle: "Portal interno",
-      portalText: "Publica documentación para consulta rápida por BI, datos y negocio.",
-      learnMore: "Saber más",
+      heroTitle: "Escala la documentación de tu equipo con el Hub",
+      description:
+        "Gestión en la nube, historial de versiones, flujos de aprobación y un portal para que el equipo encuentre la documentación — complementando lo que ya haces en el escritorio.",
+      teamsTitle: "Organización centralizada",
+      teamsText: "Un solo lugar para modelos, versiones y anexos — menos hojas de cálculo y carpetas dispersas.",
+      versionTitle: "Versiones y aprobaciones",
+      versionText: "Ve qué cambió entre entregas y define etapas antes de publicar la documentación oficial — con trazabilidad para auditoría.",
+      portalTitle: "Portal de conocimiento",
+      portalText: "Consulta documentación y contexto en el navegador, alineando negocio, TI y gobernanza.",
+      learnMore: "Haz clic aquí para saber más",
     },
   }[language];
 
@@ -63,7 +72,9 @@ export function Organization() {
             <div className={styles.featureItem}><strong>{copy.portalTitle}</strong><span>{copy.portalText}</span></div>
           </div>
           <div className={styles.actions}>
-            <Button variant="secondary" onClick={() => openExternalUrl("https://pauloroosf.dev")}>{copy.learnMore}</Button>
+            <Button variant="secondary" onClick={() => openExternalUrl(HUB_SITE_URL)}>
+              {copy.learnMore}
+            </Button>
           </div>
         </Card>
       </div>
