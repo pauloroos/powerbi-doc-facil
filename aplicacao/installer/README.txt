@@ -1,24 +1,29 @@
 Instalador Windows - Power BI Doc Facil
 ============================================
 
-1. Gerar o executavel
-   Na pasta aplicacao do projeto:
+1. Build principal (instalador NSIS + portable — electron-builder)
+   Na pasta aplicacao do projeto, execute `create_app.bat` ou `build_full.bat`.
+   Saida tipica:
+   - `frontend\dist-electron\Power-BI-Doc-Facil-Setup-<versao>.exe` (instalador)
+   - `frontend\dist-electron\Power-BI-Doc-Facil-Portable-<versao>.exe` (portable)
+   - `dist\Power-BI-Doc-Facil-API.exe` (API empacotada, incluida no app)
+   Pre-requisitos e assets:
    - Icone (instalador + .exe + janela): somente `aplicacao\assets\icon.png`
-     (veja `aplicacao\assets\README-ICONE.txt`). O sync gera `assets\icon.ico`
-     e copia para `frontend\build\icon.ico` no `npm run electron:pack`.
+     (veja `aplicacao\assets\README-ICONE.txt`). O sync gera `icon.ico` no build.
    - Imagens do modal "Como encontrar o Power BI Desktop": `pbi-ajuda-01.png` … `04`
      em `aplicacao\frontend\public\`. O sync cria placeholders cinzentos se faltarem;
      substitua pelas capturas reais antes do release.
-   - (opcional, recomendado para instalador “tudo incluso”)
+   - (opcional, recomendado para pacote “tudo incluso”)
      - colocar a versao portatil do DAX Studio em `aplicacao\daxstudio-portable\`
        (com `dscmd.exe` na raiz e `bin\Microsoft.AnalysisServices.dll`);
      - colocar uma instalacao portatil do Graphviz em `aplicacao\graphviz-portable\`
        (com `bin\dot.exe`).
-   - create_app.bat   (build do frontend + API em dist\Power-BI-Doc-Facil-API.exe)
 
-2. Compilar o instalador (Inno Setup)
+2. (Opcional) Instalador alternativo — Inno Setup
+   - Exige o passo 1 concluido (`win-unpacked` em `frontend\dist-electron\` e API em `dist\`).
    - Instale Inno Setup: https://jrsoftware.org/isinfo.php
-   - Abra installer.iss nesta pasta ou execute: iscc installer.iss
+   - Nesta pasta, compile passando a versao (igual a `frontend\package.json`), por exemplo:
+     iscc /DMyAppVersion=1.0.0 installer.iss
    - O instalador sera gerado em ..\output\
    - Ao finalizar, a opcao "Abrir o aplicativo" vem DESMARCADA por padraio, para o
      assistente nao executar o .exe automaticamente (politicas WDAC / Controle de

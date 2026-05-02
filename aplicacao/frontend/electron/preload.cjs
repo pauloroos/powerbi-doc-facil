@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   openFolder: (path) => ipcRenderer.invoke("shell-open-path", path),
   openExternal: (url) => ipcRenderer.invoke("shell-open-external", url),
   setProcessingMode: (on) => ipcRenderer.invoke("window-set-processing-mode", !!on),
+  getAppInfo: () => ipcRenderer.invoke("app-get-info"),
   getApiRuntimeConfig,
 });
 

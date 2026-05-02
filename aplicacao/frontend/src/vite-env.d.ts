@@ -20,6 +20,12 @@ interface ElectronAPI {
   openFolder(path: string): Promise<void> | void;
   openExternal(url: string): Promise<void>;
   setProcessingMode(on: boolean): void;
+  getAppInfo(): Promise<{
+    name: string;
+    version: string;
+    isPackaged: boolean;
+    locale: string;
+  }>;
   getApiRuntimeConfig(): {
     baseUrl: string;
     headers: Record<string, string>;

@@ -1,13 +1,18 @@
 """
 Unified AI providers for semantic model description generation.
-Supports: Google, OpenAI, Claude, OpenRouter and local OpenAI-compatible APIs.
+Supports: Google, OpenAI, Claude, OpenRouter e LLM local (OpenAI-compatible).
 """
+import json
 import os
+import urllib.request
 from typing import Optional
 
 import pandas as pd
 
 from core.localization import get_ai_template, get_error_message, normalize_language
+
+AI_CONTEXT_SAMPLE = "sample"
+AI_CONTEXT_FULL = "full"
 
 
 def _read_csv_safe(path: str, sep: str = ";"):
@@ -19,6 +24,23 @@ def _read_csv_safe(path: str, sep: str = ";"):
         return None
 
 
+def _normalize_context_mode(value: Optional[str]) -> str:
+    normalized = (value or AI_CONTEXT_SAMPLE).strip().lower()
+    return AI_CONTEXT_FULL if normalized == AI_CONTEXT_FULL else AI_CONTEXT_SAMPLE
+
+
+def _frame_preview(frame, columns: list[str], limit: Optional[int]) -> str:
+    if frame is None:
+        return ""
+    available = [column for column in columns if column in frame.columns]
+    if not available:
+        return ""
+    data = frame[available].drop_duplicates()
+    if limit is not None:
+        data = data.head(limit)
+    return data.fillna("").to_string(index=False)
+
+
 def get_default_template(language: str = "pt-BR") -> str:
     return get_ai_template(language)
 
@@ -28,27 +50,49 @@ def _build_base_prompt(
     default_prompt: Optional[str] = None,
     extra_prompt: Optional[str] = None,
     language: str = "pt-BR",
+    context_mode: str = AI_CONTEXT_SAMPLE,
 ) -> str:
     df_columns = _read_csv_safe(os.path.join(pasta_arquivos, "columns.csv"))
     df_measures = _read_csv_safe(os.path.join(pasta_arquivos, "measures.csv"))
     df_relationships = _read_csv_safe(os.path.join(pasta_arquivos, "relationships.csv"))
+    df_partitions = _read_csv_safe(os.path.join(pasta_arquivos, "partitions.csv"))
+    df_parameters = _read_csv_safe(os.path.join(pasta_arquivos, "parameters.csv"))
     if df_columns is None or df_measures is None or df_relationships is None:
         return ""
 
-    tables_preview = (
-        df_columns[["tableName", "name"]].drop_duplicates().head(20).to_string(index=False)
-        if "tableName" in df_columns.columns and "name" in df_columns.columns
-        else ""
+    mode = _normalize_context_mode(context_mode)
+    limit = None if mode == AI_CONTEXT_FULL else {
+        "tables": 20,
+        "measures": 10,
+        "relationships": 10,
+        "sources": 8,
+        "parameters": 10,
+    }
+
+    tables_preview = _frame_preview(
+        df_columns,
+        ["tableName", "tableDescription", "name", "type", "expression"],
+        None if limit is None else limit["tables"],
     )
-    measures_preview = (
-        df_measures[["name", "expression"]].head(10).to_string(index=False)
-        if "name" in df_measures.columns and "expression" in df_measures.columns
-        else ""
+    measures_preview = _frame_preview(
+        df_measures,
+        ["tableName", "name", "expression", "description", "format"],
+        None if limit is None else limit["measures"],
     )
-    rel_preview = (
-        df_relationships[["relationship"]].head(10).to_string(index=False)
-        if "relationship" in df_relationships.columns
-        else ""
+    rel_preview = _frame_preview(
+        df_relationships,
+        ["relationship", "from", "fromCardinality", "to", "toCardinality", "isActive", "isBidirectional"],
+        None if limit is None else limit["relationships"],
+    )
+    sources_preview = _frame_preview(
+        df_partitions,
+        ["tableName", "description", "queryDefinition", "type"],
+        None if limit is None else limit["sources"],
+    )
+    parameters_preview = _frame_preview(
+        df_parameters,
+        ["name", "expression", "description"],
+        None if limit is None else limit["parameters"],
     )
 
     base = default_prompt or get_default_template(language)
@@ -56,6 +100,9 @@ def _build_base_prompt(
         tables=tables_preview,
         measures=measures_preview,
         relationships=rel_preview,
+        sources=sources_preview,
+        parameters=parameters_preview,
+        context_mode=mode,
         extra_instructions=(extra_prompt or "").strip(),
     )
 
@@ -65,6 +112,7 @@ def generate(
     config: dict,
     extra_prompt: Optional[str] = None,
     language: str = "pt-BR",
+    context_mode: str = AI_CONTEXT_SAMPLE,
 ) -> str:
     provider_type = (config.get("provider_type") or "google").lower()
     language = normalize_language(language)
@@ -74,6 +122,7 @@ def generate(
         default_prompt=default_prompt or None,
         extra_prompt=extra_prompt,
         language=language,
+        context_mode=context_mode,
     )
     if not prompt:
         return get_error_message("csv_missing", language)
@@ -191,7 +240,12 @@ def _generate_local(config: dict, prompt: str, language: str) -> str:
         return get_error_message("local_generate_error", language, error=str(e))
 
 
-def list_models(provider_type: str, api_key: Optional[str] = None, base_url: Optional[str] = None) -> list[dict]:
+def list_models(
+    provider_type: str,
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
+    api_auth: Optional[str] = None,
+) -> list[dict]:
     provider_type = (provider_type or "google").lower()
     if provider_type == "google":
         return _list_models_google(api_key or "")

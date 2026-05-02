@@ -16,14 +16,16 @@
   top: -100px;
   left: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  background: var(--accent);
+  background: var(--fill-button-primary);
+  background-color: var(--accent);
   color: white;
-  border: none;
+  border: 1px solid rgba(0, 48, 48, 0.35);
   border-radius: var(--radius);
   font: inherit;
   cursor: pointer;
   z-index: 100;
   transition: top 0.2s ease;
+  box-shadow: var(--shadow-button-primary);
 }
 
 .skipLink:focus {
@@ -35,7 +37,8 @@
   min-width: 0;
   padding: var(--space-6) var(--space-8);
   overflow-y: auto;
-  background: var(--bg);
+  background: var(--fill-app-bg);
+  background-color: var(--color-bg);
 }
 
 .topTools {
@@ -47,5 +50,17 @@
 @media (min-width: 900px) {
   .main {
     padding: var(--space-8) var(--space-10);
+  }
+}
+
+@media (max-width: 1199px) {
+  .main {
+    padding: var(--space-6) var(--space-5);
+  }
+}
+
+@media (max-width: 899px) {
+  .main {
+    padding: var(--space-5) var(--space-4);
   }
 }

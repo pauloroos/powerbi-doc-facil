@@ -4,9 +4,11 @@
   gap: var(--space-3);
   margin-bottom: var(--space-5);
   padding: var(--space-3) var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--border-default);
+  background: var(--fill-surface);
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-subtle);
 }
 
 .configCtaText {

@@ -16,12 +16,14 @@
   align-items: center;
   gap: 8px;
   min-width: 170px;
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: var(--fill-surface);
+  background-color: var(--surface);
   color: var(--fg-primary);
   padding: 6px 10px;
   cursor: pointer;
+  box-shadow: var(--shadow-panel-face);
 }
 
 .triggerText {
@@ -42,10 +44,11 @@
   z-index: 20;
   min-width: 220px;
   padding: 6px;
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md, 12px);
-  background: var(--surface);
-  box-shadow: 0 12px 30px rgb(15 23 42 / 16%);
+  background: var(--fill-surface-elevated);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-elevated), var(--shadow-inset-highlight);
 }
 
 .option {

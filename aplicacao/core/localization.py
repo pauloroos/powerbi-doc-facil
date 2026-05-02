@@ -3,8 +3,11 @@ Localization helpers for the desktop app and generated documentation.
 """
 from __future__ import annotations
 
+import locale
+import os
+import sys
 from copy import deepcopy
-from typing import Any, Dict
+from typing import Any, Dict, Iterable, List, Sequence
 
 SUPPORTED_LANGUAGES = ("pt-BR", "en", "es")
 DEFAULT_LANGUAGE = "pt-BR"
@@ -30,6 +33,99 @@ def normalize_language(language: str | None) -> str:
     return aliases.get(lowered, DEFAULT_LANGUAGE)
 
 
+def normalize_detected_locale(tag: str | None) -> str:
+    """
+    Maps OS/browser locale identifiers to pt-BR, en ou es.
+    Strings não reconhecidas caem em ``en`` (não pt-BR) para alinhar à detecção do sistema.
+    """
+    if not tag or not str(tag).strip():
+        return "en"
+    normalized = str(tag).strip().replace("_", "-")
+    if normalized in SUPPORTED_LANGUAGES:
+        return normalized
+    lowered = normalized.lower()
+    aliases = {
+        "pt": "pt-BR",
+        "pt-br": "pt-BR",
+        "en-us": "en",
+        "en-gb": "en",
+        "en": "en",
+        "es-es": "es",
+        "es-mx": "es",
+        "es": "es",
+    }
+    if lowered in aliases:
+        return aliases[lowered]
+    base = lowered.split("-")[0] if "-" in lowered else lowered
+    if base == "pt" or lowered.startswith("pt"):
+        return "pt-BR"
+    if base == "en" or lowered.startswith("en"):
+        return "en"
+    if base == "es" or lowered.startswith("es"):
+        return "es"
+    return "en"
+
+
+def _windows_user_default_locale_name() -> str | None:
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+
+        buf = ctypes.create_unicode_buffer(85)
+        if ctypes.windll.kernel32.GetUserDefaultLocaleName(buf, len(buf)) > 0:
+            s = (buf.value or "").strip("\x00").strip()
+            return s or None
+    except Exception:
+        pass
+    return None
+
+
+def _iter_os_locale_string_candidates() -> Iterable[str]:
+    w = _windows_user_default_locale_name()
+    if w:
+        yield w
+    seen = False
+    for env in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+        v = os.environ.get(env)
+        if not v or not str(v).strip():
+            continue
+        piece = str(v).split(":")[0].split(".")[0].strip()
+        if piece:
+            yield piece
+            seen = True
+            break
+    if not seen:
+        try:
+            pair = locale.getdefaultlocale()
+            if pair and pair[0]:
+                yield pair[0]
+        except Exception:
+            pass
+
+
+def detect_system_language() -> str:
+    """Idioma do ambiente atual mapeado para um valor suportado (fallback ``en``)."""
+    for raw in _iter_os_locale_string_candidates():
+        if raw:
+            return normalize_detected_locale(raw)
+    return "en"
+
+
+def normalize_documentation_languages_list(langs: Sequence[str | None]) -> List[str]:
+    """Normaliza, remove duplicatas e preserva ordem."""
+    seen: set[str] = set()
+    out: List[str] = []
+    for item in langs:
+        if item is None or not str(item).strip():
+            continue
+        norm = normalize_language(str(item))
+        if norm not in seen:
+            seen.add(norm)
+            out.append(norm)
+    return out
+
+
 TRANSLATIONS: Dict[str, Dict[str, Any]] = {
     "pt-BR": {
         "errors": {
@@ -43,22 +139,22 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "description_unavailable": "Descrição não disponível. Verifique a configuração do provedor de IA em Configurações.",
             "metadata_only": "Documentação apenas com metadados extraídos. Descrição por IA desativada.",
             "ai_generation_error": "Erro ao gerar descrição com IA: {error}",
-            "api_key_missing_google": "❌ API Key do Gemini não configurada.",
-            "api_key_missing_openai": "❌ API Key da OpenAI não configurada.",
-            "api_key_missing_claude": "❌ API Key da Anthropic não configurada.",
-            "api_key_missing_openrouter": "❌ API Key do OpenRouter não configurada.",
-            "base_url_missing_local": "❌ URL base do LLM local não configurada (ex.: http://localhost:11434/v1 para Ollama).",
-            "model_id_missing_local": "❌ model_id do LLM local não configurado.",
-            "csv_missing": "❌ Arquivos CSV não encontrados. Descrição não gerada.",
-            "provider_unsupported": "❌ Provedor não suportado: {provider_type}",
-            "google_import_missing": "❌ Instale o pacote google-genai: pip install google-genai",
-            "openai_import_missing": "❌ Instale o pacote openai: pip install openai",
-            "claude_import_missing": "❌ Instale o pacote anthropic: pip install anthropic",
-            "google_generate_error": "❌ Erro ao gerar texto com Gemini: {error}",
-            "openai_generate_error": "❌ Erro OpenAI: {error}",
-            "claude_generate_error": "❌ Erro Claude: {error}",
-            "openrouter_generate_error": "❌ Erro OpenRouter: {error}",
-            "local_generate_error": "❌ Erro LLM local: {error}",
+            "api_key_missing_google": "[ERRO] API Key do Gemini não configurada.",
+            "api_key_missing_openai": "[ERRO] API Key da OpenAI não configurada.",
+            "api_key_missing_claude": "[ERRO] API Key da Anthropic não configurada.",
+            "api_key_missing_openrouter": "[ERRO] API Key do OpenRouter não configurada.",
+            "base_url_missing_local": "[ERRO] URL base do LLM local não configurada (ex.: http://localhost:11434/v1 para Ollama).",
+            "model_id_missing_local": "[ERRO] model_id do LLM local não configurado.",
+            "csv_missing": "[ERRO] Arquivos CSV não encontrados. Descrição não gerada.",
+            "provider_unsupported": "[ERRO] Provedor não suportado: {provider_type}",
+            "google_import_missing": "[ERRO] Instale o pacote google-genai: pip install google-genai",
+            "openai_import_missing": "[ERRO] Instale o pacote openai: pip install openai",
+            "claude_import_missing": "[ERRO] Instale o pacote anthropic: pip install anthropic",
+            "google_generate_error": "[ERRO] Erro ao gerar texto com Gemini: {error}",
+            "openai_generate_error": "[ERRO] Erro OpenAI: {error}",
+            "claude_generate_error": "[ERRO] Erro Claude: {error}",
+            "openrouter_generate_error": "[ERRO] Erro OpenRouter: {error}",
+            "local_generate_error": "[ERRO] Erro LLM local: {error}",
         },
         "process": {
             "starting": "Iniciando...",
@@ -112,6 +208,13 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "overview_summary": "Este documento descreve a estrutura do modelo semântico extraído, incluindo tabelas, colunas, relacionamentos, partições, medidas, grupos de cálculo e parâmetros.",
             "ai_description_label": "Descrição automática do modelo (gerada com IA):",
             "diagram_title": "Diagrama",
+            "cover_subtitle": "Power BI · Modelo semântico",
+            "cover_generated_on": "Gerado em {date}",
+            "footer_generated": "Documento gerado em: {datetime}",
+            "footer_page_label": "Página ",
+            "toc_title": "Sumário",
+            "toc_update_hint": "Dica: no Microsoft Word, atualize os campos (clique direito no sumário ou tecla F9) para preencher o índice e a numeração.",
+            "figure_diagram_caption": "Figura 1 — Diagrama do modelo relacional",
             "table_description_label": "Descrição da Tabela: ",
             "sections": {
                 "Columns": "Colunas",
@@ -160,22 +263,22 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "description_unavailable": "Description unavailable. Check the AI provider configuration in Settings.",
             "metadata_only": "Documentation generated with extracted metadata only. AI description disabled.",
             "ai_generation_error": "Error generating AI description: {error}",
-            "api_key_missing_google": "❌ Gemini API key is not configured.",
-            "api_key_missing_openai": "❌ OpenAI API key is not configured.",
-            "api_key_missing_claude": "❌ Anthropic API key is not configured.",
-            "api_key_missing_openrouter": "❌ OpenRouter API key is not configured.",
-            "base_url_missing_local": "❌ Local LLM base URL is not configured (for example: http://localhost:11434/v1 for Ollama).",
-            "model_id_missing_local": "❌ Local LLM model_id is not configured.",
-            "csv_missing": "❌ CSV files were not found. Description was not generated.",
-            "provider_unsupported": "❌ Unsupported provider: {provider_type}",
-            "google_import_missing": "❌ Install the google-genai package: pip install google-genai",
-            "openai_import_missing": "❌ Install the openai package: pip install openai",
-            "claude_import_missing": "❌ Install the anthropic package: pip install anthropic",
-            "google_generate_error": "❌ Error generating text with Gemini: {error}",
-            "openai_generate_error": "❌ OpenAI error: {error}",
-            "claude_generate_error": "❌ Claude error: {error}",
-            "openrouter_generate_error": "❌ OpenRouter error: {error}",
-            "local_generate_error": "❌ Local LLM error: {error}",
+            "api_key_missing_google": "[ERRO] Gemini API key is not configured.",
+            "api_key_missing_openai": "[ERRO] OpenAI API key is not configured.",
+            "api_key_missing_claude": "[ERRO] Anthropic API key is not configured.",
+            "api_key_missing_openrouter": "[ERRO] OpenRouter API key is not configured.",
+            "base_url_missing_local": "[ERRO] Local LLM base URL is not configured (for example: http://localhost:11434/v1 for Ollama).",
+            "model_id_missing_local": "[ERRO] Local LLM model_id is not configured.",
+            "csv_missing": "[ERRO] CSV files were not found. Description was not generated.",
+            "provider_unsupported": "[ERRO] Unsupported provider: {provider_type}",
+            "google_import_missing": "[ERRO] Install the google-genai package: pip install google-genai",
+            "openai_import_missing": "[ERRO] Install the openai package: pip install openai",
+            "claude_import_missing": "[ERRO] Install the anthropic package: pip install anthropic",
+            "google_generate_error": "[ERRO] Error generating text with Gemini: {error}",
+            "openai_generate_error": "[ERRO] OpenAI error: {error}",
+            "claude_generate_error": "[ERRO] Claude error: {error}",
+            "openrouter_generate_error": "[ERRO] OpenRouter error: {error}",
+            "local_generate_error": "[ERRO] Local LLM error: {error}",
         },
         "process": {
             "starting": "Starting...",
@@ -229,6 +332,13 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "overview_summary": "This document describes the structure of the extracted semantic model, including tables, columns, relationships, partitions, measures, calculation groups, and parameters.",
             "ai_description_label": "Automatic model description (generated with AI):",
             "diagram_title": "Diagram",
+            "cover_subtitle": "Power BI · Semantic model",
+            "cover_generated_on": "Generated on {date}",
+            "footer_generated": "Document generated on: {datetime}",
+            "footer_page_label": "Page ",
+            "toc_title": "Contents",
+            "toc_update_hint": "Tip: In Microsoft Word, update fields (right-click the table of contents or press F9) to refresh the TOC and page numbers.",
+            "figure_diagram_caption": "Figure 1 — Relational model diagram",
             "table_description_label": "Table Description: ",
             "sections": {
                 "Columns": "Columns",
@@ -277,22 +387,22 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "description_unavailable": "Descripción no disponible. Revise la configuración del proveedor de IA en Configuración.",
             "metadata_only": "Documentación generada solo con metadatos extraídos. La descripción por IA está desactivada.",
             "ai_generation_error": "Error al generar la descripción con IA: {error}",
-            "api_key_missing_google": "❌ La API Key de Gemini no está configurada.",
-            "api_key_missing_openai": "❌ La API Key de OpenAI no está configurada.",
-            "api_key_missing_claude": "❌ La API Key de Anthropic no está configurada.",
-            "api_key_missing_openrouter": "❌ La API Key de OpenRouter no está configurada.",
-            "base_url_missing_local": "❌ La URL base del LLM local no está configurada (por ejemplo: http://localhost:11434/v1 para Ollama).",
-            "model_id_missing_local": "❌ El model_id del LLM local no está configurado.",
-            "csv_missing": "❌ No se encontraron los archivos CSV. No se generó la descripción.",
-            "provider_unsupported": "❌ Proveedor no soportado: {provider_type}",
-            "google_import_missing": "❌ Instale el paquete google-genai: pip install google-genai",
-            "openai_import_missing": "❌ Instale el paquete openai: pip install openai",
-            "claude_import_missing": "❌ Instale el paquete anthropic: pip install anthropic",
-            "google_generate_error": "❌ Error al generar texto con Gemini: {error}",
-            "openai_generate_error": "❌ Error de OpenAI: {error}",
-            "claude_generate_error": "❌ Error de Claude: {error}",
-            "openrouter_generate_error": "❌ Error de OpenRouter: {error}",
-            "local_generate_error": "❌ Error del LLM local: {error}",
+            "api_key_missing_google": "[ERRO] La API Key de Gemini no está configurada.",
+            "api_key_missing_openai": "[ERRO] La API Key de OpenAI no está configurada.",
+            "api_key_missing_claude": "[ERRO] La API Key de Anthropic no está configurada.",
+            "api_key_missing_openrouter": "[ERRO] La API Key de OpenRouter no está configurada.",
+            "base_url_missing_local": "[ERRO] La URL base del LLM local no está configurada (por ejemplo: http://localhost:11434/v1 para Ollama).",
+            "model_id_missing_local": "[ERRO] El model_id del LLM local no está configurado.",
+            "csv_missing": "[ERRO] No se encontraron los archivos CSV. No se generó la descripción.",
+            "provider_unsupported": "[ERRO] Proveedor no soportado: {provider_type}",
+            "google_import_missing": "[ERRO] Instale el paquete google-genai: pip install google-genai",
+            "openai_import_missing": "[ERRO] Instale el paquete openai: pip install openai",
+            "claude_import_missing": "[ERRO] Instale el paquete anthropic: pip install anthropic",
+            "google_generate_error": "[ERRO] Error al generar texto con Gemini: {error}",
+            "openai_generate_error": "[ERRO] Error de OpenAI: {error}",
+            "claude_generate_error": "[ERRO] Error de Claude: {error}",
+            "openrouter_generate_error": "[ERRO] Error de OpenRouter: {error}",
+            "local_generate_error": "[ERRO] Error del LLM local: {error}",
         },
         "process": {
             "starting": "Iniciando...",
@@ -346,6 +456,13 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "overview_summary": "Este documento describe la estructura del modelo semántico extraído, incluidas tablas, columnas, relaciones, particiones, medidas, grupos de cálculo y parámetros.",
             "ai_description_label": "Descripción automática del modelo (generada con IA):",
             "diagram_title": "Diagrama",
+            "cover_subtitle": "Power BI · Modelo semántico",
+            "cover_generated_on": "Generado el {date}",
+            "footer_generated": "Documento generado el: {datetime}",
+            "footer_page_label": "Página ",
+            "toc_title": "Índice",
+            "toc_update_hint": "Consejo: en Microsoft Word, actualice los campos (clic derecho en el índice o F9) para ver el índice y la numeración.",
+            "figure_diagram_caption": "Figura 1 — Diagrama del modelo relacional",
             "table_description_label": "Descripción de la Tabla: ",
             "sections": {
                 "Columns": "Columnas",

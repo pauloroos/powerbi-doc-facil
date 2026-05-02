@@ -363,6 +363,13 @@ ipcMain.handle("api-get-runtime-config", () => {
     : { baseUrl: "", headers: {} };
 });
 
+ipcMain.handle("app-get-info", () => ({
+  name: app.getName(),
+  version: app.getVersion(),
+  isPackaged: app.isPackaged,
+  locale: app.getLocale(),
+}));
+
 // Processing mode: mantém janela sempre no topo e impede fechar
 ipcMain.handle("window-set-processing-mode", (_event, on) => {
   isProcessing = !!on;

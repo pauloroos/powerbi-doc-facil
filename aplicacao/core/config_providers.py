@@ -46,32 +46,46 @@ def load_providers() -> List[dict]:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, list):
-                _write_encrypted(path, data)
-                return data
+                providers = _normalize_providers(data)
+                _write_encrypted(path, providers)
+                return providers
             if isinstance(data, dict) and data.get("format") == ENCRYPTED_FORMAT and isinstance(data.get("payload"), str):
                 decrypted = _decrypt_payload(data["payload"])
                 providers = json.loads(decrypted)
-                return providers if isinstance(providers, list) else []
+                return _normalize_providers(providers) if isinstance(providers, list) else []
             return []
     except Exception:
         return []
 
 
+def _normalize_providers(providers: List[dict]) -> List[dict]:
+    normalized = []
+    for provider in providers:
+        item = dict(provider)
+        if (item.get("provider_type") or "").lower() == "cursor":
+            continue
+        item["enabled"] = bool(item.get("enabled", True))
+        if not item["enabled"]:
+            item["is_default"] = False
+        normalized.append(item)
+    return normalized
+
+
 def save_providers(providers: List[dict]) -> None:
     path = _path()
-    _write_encrypted(path, providers)
+    _write_encrypted(path, _normalize_providers(providers))
 
 
 def get_default_config_id() -> Optional[str]:
     providers = load_providers()
     for p in providers:
-        if p.get("is_default"):
+        if p.get("enabled", True) and p.get("is_default"):
             return p.get("id")
     return None
 
 
 def get_config_by_id(config_id: str) -> Optional[dict]:
     for p in load_providers():
-        if p.get("id") == config_id:
+        if p.get("enabled", True) and p.get("id") == config_id:
             return p
     return None

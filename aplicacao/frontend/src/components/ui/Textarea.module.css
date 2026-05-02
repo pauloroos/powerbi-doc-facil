@@ -12,13 +12,15 @@
 .textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background: var(--control-bg);
+  background: var(--fill-control-well);
+  background-color: var(--control-bg);
   color: var(--fg-primary);
   font-size: 14px;
   resize: vertical;
   min-height: 80px;
+  box-shadow: var(--shadow-inset-well), var(--shadow-inset-highlight);
 }
 
 .textarea:hover:not(:disabled) {

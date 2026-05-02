@@ -4,14 +4,15 @@ Expoe configuracao, processamento e preferencias para o frontend desktop.
 """
 import json
 import os
+import shutil
 import sys
 import uuid
 from pathlib import Path
 from typing import Optional
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -23,11 +24,15 @@ os.chdir(ROOT)
 
 from core import generation_history
 from core.ai_providers import get_default_template
+from core.extraction_engines import normalize_extraction_engine
+from core.dax_measure_graph import load_or_create_measure_graph
+from core.analysis_summary import build_dataset_summary
 from core.helpers import (
     carregar_config,
     carregar_config_bruto,
     ensure_embedded_dependency_paths,
     get_portable_graphviz_bin,
+    get_user_data_dir,
     get_web_auth_path,
     normalize_path,
     resolve_dependency_paths,
@@ -37,10 +42,24 @@ from core.localization import (
     SUPPORTED_LANGUAGES,
     get_error_message,
     get_process_message,
+    normalize_documentation_languages_list,
     normalize_language,
 )
 
-app = FastAPI(title="Power BI Doc Facil API", version="1.0.0")
+def get_app_version(default: str = "0.0.0") -> str:
+    package_path = ROOT / "frontend" / "package.json"
+    try:
+        with open(package_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        version = str(data.get("version", "")).strip()
+        return version or default
+    except Exception:
+        return default
+
+
+APP_VERSION = get_app_version()
+
+app = FastAPI(title="Power BI Doc Facil API", version=APP_VERSION)
 
 APP_NAME = "Power BI Doc Facil API"
 SESSION_HEADER = "X-PBDOC-Session"
@@ -77,6 +96,9 @@ class ConfigUpdate(BaseModel):
     ssas_dll: Optional[str] = None
     pbi_desktop: Optional[str] = None
     logo_path: Optional[str] = None
+    graphviz_bin: Optional[str] = None
+    default_extraction_engine: Optional[str] = None
+    default_output_dir: Optional[str] = None
 
 
 class ProcessRequest(BaseModel):
@@ -84,6 +106,13 @@ class ProcessRequest(BaseModel):
     use_ai: bool = True
     provider_config_id: Optional[str] = None
     extra_prompt: Optional[str] = None
+    extraction_engine: Optional[str] = None
+    ai_context_mode: str = "sample"
+    documentation_languages: Optional[list[str]] = None
+
+
+class LogoUpdate(BaseModel):
+    source_path: str
 
 
 class UiLanguageUpdate(BaseModel):
@@ -98,6 +127,7 @@ class ProviderConfig(BaseModel):
     api_key: Optional[str] = None
     base_url: Optional[str] = None
     model_id: Optional[str] = None
+    api_auth: Optional[str] = "bearer"
     default_prompt: Optional[str] = None
     use_custom_template: bool = False
 
@@ -121,6 +151,9 @@ def get_config():
             "ssas_dll": config.get("ssas_dll", ""),
             "pbi_desktop": config.get("pbi_desktop", ""),
             "logo_path": config.get("logo_path", ""),
+            "graphviz_bin": config.get("graphviz_bin", ""),
+            "default_extraction_engine": config.get("default_extraction_engine", "pbixray"),
+            "default_output_dir": config.get("default_output_dir", ""),
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -138,10 +171,71 @@ def put_config(body: ConfigUpdate):
             config["pbi_desktop"] = body.pbi_desktop
         if body.logo_path is not None:
             config["logo_path"] = body.logo_path
+        if body.graphviz_bin is not None:
+            config["graphviz_bin"] = body.graphviz_bin
+        if body.default_extraction_engine is not None:
+            config["default_extraction_engine"] = normalize_extraction_engine(body.default_extraction_engine)
+        if body.default_output_dir is not None:
+            config["default_output_dir"] = normalize_path(body.default_output_dir) if body.default_output_dir else ""
         salvar_config(config)
         return {"ok": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+def copy_report_logo(source_path: str) -> str:
+    source = normalize_path(source_path)
+    if not source or not os.path.isfile(source):
+        raise HTTPException(status_code=400, detail="Arquivo de logo não encontrado.")
+    ext = os.path.splitext(source)[1].lower()
+    if ext not in {".png", ".jpg", ".jpeg", ".bmp", ".gif"}:
+        raise HTTPException(status_code=400, detail="Formato de logo não suportado.")
+    assets_dir = os.path.join(get_user_data_dir(), "report-assets")
+    os.makedirs(assets_dir, exist_ok=True)
+    target_ext = ".jpg" if ext == ".jpeg" else ext
+    target = os.path.join(assets_dir, f"report-logo{target_ext}")
+    for old_name in os.listdir(assets_dir):
+        if old_name.startswith("report-logo.") and os.path.join(assets_dir, old_name) != target:
+            try:
+                os.remove(os.path.join(assets_dir, old_name))
+            except OSError:
+                pass
+    shutil.copy2(source, target)
+    return target
+
+
+@app.post("/api/config/logo")
+def post_config_logo(body: LogoUpdate):
+    try:
+        logo_path = copy_report_logo(body.source_path)
+        config = carregar_config_bruto()
+        config["logo_path"] = logo_path
+        salvar_config(config)
+        return {"ok": True, "logo_path": logo_path}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/api/config/logo")
+def delete_config_logo():
+    try:
+        config = carregar_config_bruto()
+        config["logo_path"] = ""
+        salvar_config(config)
+        return {"ok": True}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/config/logo-preview")
+def get_config_logo_preview():
+    config = carregar_config()
+    logo_path = config.get("logo_path", "")
+    if not logo_path or not os.path.isfile(logo_path):
+        raise HTTPException(status_code=404, detail="Logo não encontrada.")
+    return FileResponse(logo_path)
 
 
 @app.get("/api/settings/ui-language")
@@ -158,46 +252,46 @@ def put_ui_language(body: UiLanguageUpdate):
     return {"ok": True, "language": saved}
 
 
-@app.get("/api/dependencies")
-def check_dependencies():
+def build_dependency_response(engine: Optional[str] = None):
+    selected_engine = normalize_extraction_engine(engine or carregar_config_bruto().get("default_extraction_engine"))
     resolved = resolve_dependency_paths(carregar_config_bruto())
     result = []
-    import shutil
 
     ensure_embedded_dependency_paths()
 
-    pbi = resolved.get("pbi_desktop", "")
-    result.append(
-        {
-            "name": "Power BI Desktop",
-            "config_key": "pbi_desktop",
-            "path": pbi,
-            "found": os.path.isfile(pbi) if pbi else False,
-            "url": "https://powerbi.microsoft.com/desktop/",
-        }
-    )
+    if selected_engine == "daxstudio":
+        pbi = resolved.get("pbi_desktop", "")
+        result.append(
+            {
+                "name": "Power BI Desktop",
+                "config_key": "pbi_desktop",
+                "path": pbi,
+                "found": os.path.isfile(pbi) if pbi else False,
+                "url": "https://powerbi.microsoft.com/desktop/",
+            }
+        )
 
-    dax = resolved.get("cmd", "")
-    result.append(
-        {
-            "name": "DAX Studio",
-            "config_key": "cmd",
-            "path": dax,
-            "found": os.path.isfile(dax) if dax else False,
-            "url": "https://daxstudio.org/",
-        }
-    )
+        dax = resolved.get("cmd", "")
+        result.append(
+            {
+                "name": "DAX Studio",
+                "config_key": "cmd",
+                "path": dax,
+                "found": os.path.isfile(dax) if dax else False,
+                "url": "https://daxstudio.org/",
+            }
+        )
 
-    ssas = resolved.get("ssas_dll", "")
-    result.append(
-        {
-            "name": "Analysis Services DLL",
-            "config_key": "ssas_dll",
-            "path": ssas,
-            "found": os.path.isfile(ssas) if ssas else False,
-            "url": "https://daxstudio.org/",
-        }
-    )
+        ssas = resolved.get("ssas_dll", "")
+        result.append(
+            {
+                "name": "Analysis Services DLL",
+                "config_key": "ssas_dll",
+                "path": ssas,
+                "found": os.path.isfile(ssas) if ssas else False,
+                "url": "https://daxstudio.org/",
+            }
+        )
 
     graphviz_bin = resolved.get("graphviz_bin") or get_portable_graphviz_bin()
     graphviz_ok = bool(graphviz_bin) or shutil.which("dot") is not None
@@ -210,7 +304,12 @@ def check_dependencies():
             "url": "https://graphviz.org/download/",
         }
     )
-    return {"dependencies": result}
+    return result
+
+
+@app.get("/api/dependencies")
+def check_dependencies(engine: Optional[str] = None):
+    return {"dependencies": build_dependency_response(engine)}
 
 
 def run_process(
@@ -220,6 +319,9 @@ def run_process(
     provider_config_id: Optional[str] = None,
     extra_prompt: Optional[str] = None,
     language: Optional[str] = None,
+    extraction_engine: Optional[str] = None,
+    ai_context_mode: str = "sample",
+    documentation_languages: Optional[list[str]] = None,
 ):
     global processing_state
     language = normalize_language(language)
@@ -240,14 +342,16 @@ def run_process(
         from core.pbi_extractor import processar_pbix
 
         processing_state["message"] = get_process_message("running", language)
-        processar_pbix(
+        result_metadata = processar_pbix(
             folder,
             use_ai=use_ai,
             provider_config_id=provider_config_id,
             extra_prompt=extra_prompt,
-            language=language,
+            documentation_languages=documentation_languages,
+            extraction_engine=extraction_engine,
+            ai_context_mode=ai_context_mode,
         )
-        resultado_dir = os.path.join(folder, "Resultado")
+        resultado_dir = (result_metadata or {}).get("root_result_path") or (result_metadata or {}).get("result_path") or os.path.join(folder, "Resultado")
         processing_state["running"] = False
         processing_state["message"] = get_process_message("done", language)
         processing_state["error"] = None
@@ -255,8 +359,12 @@ def run_process(
 
         datasets_count = 0
         datasets_summary = None
+        dataset_timings = (result_metadata or {}).get("dataset_timings") if isinstance(result_metadata, dict) else None
         try:
-            datasets_count, datasets_summary = generation_history.compute_datasets_summary(resultado_dir)
+            datasets_count, datasets_summary = generation_history.compute_datasets_summary(
+                resultado_dir,
+                dataset_timings=dataset_timings if isinstance(dataset_timings, dict) else None,
+            )
         except Exception:
             pass
         try:
@@ -283,6 +391,13 @@ def start_process(body: ProcessRequest, background_tasks: BackgroundTasks):
     if not body.folder or not body.folder.strip():
         raise HTTPException(status_code=400, detail=get_error_message("invalid_process_folder", language))
 
+    if body.documentation_languages is None:
+        documentation_languages = normalize_documentation_languages_list([language])
+    else:
+        documentation_languages = normalize_documentation_languages_list(body.documentation_languages)
+        if not documentation_languages:
+            documentation_languages = normalize_documentation_languages_list([language])
+
     job_id = str(uuid.uuid4())
     provider_name = None
     provider_type = None
@@ -294,6 +409,10 @@ def start_process(body: ProcessRequest, background_tasks: BackgroundTasks):
             if cfg:
                 provider_name = cfg.get("name")
                 provider_type = cfg.get("provider_type", "local")
+            else:
+                raise HTTPException(status_code=400, detail="Provedor de IA não encontrado ou desabilitado.")
+        except HTTPException:
+            raise
         except Exception:
             pass
     try:
@@ -304,6 +423,7 @@ def start_process(body: ProcessRequest, background_tasks: BackgroundTasks):
             provider_config_id=body.provider_config_id,
             provider_name=provider_name,
             provider_type=provider_type,
+            extraction_engine=body.extraction_engine,
         )
     except Exception:
         pass
@@ -322,6 +442,9 @@ def start_process(body: ProcessRequest, background_tasks: BackgroundTasks):
         body.provider_config_id,
         body.extra_prompt,
         language,
+        body.extraction_engine,
+        body.ai_context_mode,
+        documentation_languages,
     )
     return {"job_id": job_id, "message": get_process_message("started", language)}
 
@@ -387,6 +510,7 @@ class ListModelsRequest(BaseModel):
     provider_type: str
     api_key: Optional[str] = None
     base_url: Optional[str] = None
+    api_auth: Optional[str] = None
 
 
 @app.post("/api/providers/list-models")
@@ -398,6 +522,7 @@ def post_providers_list_models(body: ListModelsRequest):
             body.provider_type,
             api_key=body.api_key,
             base_url=body.base_url,
+            api_auth=body.api_auth,
         )
         return {"models": models}
     except Exception as e:
@@ -415,13 +540,24 @@ def put_providers(body: dict):
         out = []
         for p in providers:
             item = dict(p)
+            if (item.get("provider_type") or "").lower() == "cursor":
+                continue
             if not item.get("id"):
                 item["id"] = str(uuid.uuid4())
             if not item.get("provider_type"):
                 item["provider_type"] = "google"
             if "use_custom_template" not in item:
                 item["use_custom_template"] = False
+            item["enabled"] = bool(item.get("enabled", True))
+            if not item["enabled"]:
+                item["is_default"] = False
             out.append(item)
+        default_seen = False
+        for item in out:
+            if item.get("is_default") and item.get("enabled", True):
+                if default_seen:
+                    item["is_default"] = False
+                default_seen = True
         save_providers(out)
         return {"ok": True, "providers": out}
     except Exception as e:
@@ -447,6 +583,108 @@ def get_metrics():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _safe_result_path(path: str) -> str:
+    normalized = normalize_path(path)
+    if not normalized or not os.path.isdir(normalized):
+        raise HTTPException(status_code=404, detail="Pasta de resultado não encontrada.")
+    return normalized
+
+
+def _enrich_analysis_run_for_graph(run: dict) -> Optional[dict]:
+    """Só mantém execuções com pelo menos um dataset com measures.csv no disco."""
+    datasets = []
+    for dataset in run.get("datasets") or []:
+        dataset_name = dataset.get("name") or ""
+        result_path = dataset.get("resultPath") or run.get("resultPath") or ""
+        dataset_dir = os.path.join(result_path, "Arquivos", os.path.basename(dataset_name))
+        if dataset_name and os.path.isdir(dataset_dir) and os.path.isfile(os.path.join(dataset_dir, "measures.csv")):
+            preserved = {**dataset, "name": dataset_name, "resultPath": result_path}
+            datasets.append(preserved)
+    result_path = run.get("resultPath") or ""
+    arquivos_dir = os.path.join(result_path, "Arquivos") if result_path and not datasets else ""
+    if arquivos_dir and os.path.isdir(arquivos_dir):
+        for dataset_name in sorted(os.listdir(arquivos_dir)):
+            dataset_dir = os.path.join(arquivos_dir, dataset_name)
+            if os.path.isdir(dataset_dir) and os.path.isfile(os.path.join(dataset_dir, "measures.csv")):
+                datasets.append({"name": dataset_name, "resultPath": result_path})
+    if not datasets:
+        return None
+    return {**run, "datasets": datasets}
+
+
+@app.get("/api/analysis/runs")
+def list_analysis_runs(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=50),
+):
+    """Lista execuções com grafo disponível (measures.csv), paginadas pelo histórico no SQLite."""
+    try:
+        cap = max(1, min(int(limit), 50))
+        cur_off = max(0, int(offset))
+        total_success = generation_history.count_success_generation_runs()
+        out: list = []
+        batches = 0
+        fetch_batch_size = max(cap * 4, cap + 20)
+        while len(out) < cap and batches < 32:
+            chunk = generation_history.fetch_dashboard_runs_sql_page(cur_off, fetch_batch_size)
+            batches += 1
+            if not chunk:
+                return {
+                    "runs": out,
+                    "next_offset": cur_off,
+                    "total": total_success,
+                    "has_more": False,
+                }
+            filled_cap = False
+            for raw in chunk:
+                cur_off += 1
+                enriched = _enrich_analysis_run_for_graph(raw)
+                if enriched:
+                    out.append(enriched)
+                if len(out) >= cap:
+                    filled_cap = True
+                    break
+            if filled_cap:
+                break
+            if len(chunk) < fetch_batch_size:
+                break
+        has_more = cur_off < total_success
+        return {
+            "runs": out[:cap],
+            "next_offset": cur_off,
+            "total": total_success,
+            "has_more": has_more,
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/analysis/measure-graph")
+def get_measure_graph(result_path: str, dataset: str):
+    result_dir = _safe_result_path(result_path)
+    dataset_name = os.path.basename(dataset)
+    dataset_dir = os.path.join(result_dir, "Arquivos", dataset_name)
+    if not os.path.isdir(dataset_dir):
+        raise HTTPException(status_code=404, detail="Dataset não encontrado na pasta de resultado.")
+    try:
+        return load_or_create_measure_graph(dataset_name, dataset_dir)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/analysis/dataset-summary")
+def get_dataset_summary(result_path: str, dataset: str):
+    result_dir = _safe_result_path(result_path)
+    dataset_name = os.path.basename(dataset)
+    dataset_dir = os.path.join(result_dir, "Arquivos", dataset_name)
+    if not os.path.isdir(dataset_dir):
+        raise HTTPException(status_code=404, detail="Dataset não encontrado na pasta de resultado.")
+    try:
+        return build_dataset_summary(dataset_name, dataset_dir)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 dist_path = ROOT / "frontend" / "dist"
 if dist_path.exists():
     app.mount("/", StaticFiles(directory=str(dist_path), html=True), name="frontend")
@@ -466,7 +704,14 @@ def run_server(port: Optional[int] = None):
     import uvicorn
 
     resolved_port = port if port is not None else get_runtime_port()
-    uvicorn.run(app, host="127.0.0.1", port=resolved_port, log_level="warning")
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=resolved_port,
+        log_level="warning",
+        log_config=None,
+        access_log=False,
+    )
 
 
 if __name__ == "__main__":

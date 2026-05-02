@@ -87,8 +87,8 @@ Para o usuário final, o objetivo é que **baste instalar o app e apontar para o
      - Deve conter pelo menos `dscmd.exe` na raiz e `bin/Microsoft.AnalysisServices.dll` na pasta `bin` da versão portátil do DAX Studio.
    - `aplicacao/graphviz-portable/`  
      - Deve conter uma instalação portátil do Graphviz, com `bin/dot.exe`.
-3. Faça o build do frontend do app em `aplicacao/frontend`.
-4. Gere os executáveis com `aplicacao/create_app.bat` ou `aplicacao/build_full.bat` (Electron + API PyInstaller). O instalador Inno Setup está em `aplicacao/installer/` — veja `aplicacao/installer/README.txt`.
+3. Faça o build do frontend do app em `aplicacao/frontend` (ou deixe que o script abaixo rode `npm run build`).
+4. Gere o pacote de release com **`aplicacao/create_app.bat`** ou **`aplicacao/build_full.bat`** (na pasta `aplicacao/`): sincroniza ícones, build Vite, API com PyInstaller (`aplicacao/dist/Power-BI-Doc-Facil-API.exe`) e **instalador NSIS + executável portátil** via electron-builder em **`aplicacao/frontend/dist-electron/`** — por exemplo `Power-BI-Doc-Facil-Setup-{versão}.exe` e `Power-BI-Doc-Facil-Portable-{versão}.exe` (a versão vem de `aplicacao/frontend/package.json`). Opcional: um instalador alternativo com **Inno Setup** (`aplicacao/installer/installer.iss`, saída em `aplicacao/output/`) após esse build; detalhes em `aplicacao/installer/README.txt`.
 5. Na primeira execução do app instalado:
    - o app priorizará o DAX Studio portátil embutido, quando a pasta existir;
    - a DLL `Microsoft.AnalysisServices.dll` será resolvida a partir de `daxstudio-portable/bin`;

@@ -8,7 +8,8 @@ from datetime import datetime
 from typing import Optional, List, Dict, Any, Tuple
 
 from core.helpers import get_user_data_dir
-from core.localization import DEFAULT_LANGUAGE, normalize_language
+from core.extraction_engines import normalize_extraction_engine
+from core.localization import DEFAULT_LANGUAGE, normalize_language, detect_system_language
 
 DB_FILENAME = "doc_facil.db"
 
@@ -40,6 +41,7 @@ def init_db() -> None:
                 provider_config_id TEXT,
                 provider_name TEXT,
                 provider_type TEXT,
+                extraction_engine TEXT NOT NULL DEFAULT 'pbixray',
                 status TEXT NOT NULL,
                 error_message TEXT,
                 datasets_count INTEGER NOT NULL DEFAULT 0
@@ -55,6 +57,11 @@ def init_db() -> None:
                 num_relationships INTEGER NOT NULL DEFAULT 0,
                 num_calculation_groups INTEGER NOT NULL DEFAULT 0,
                 num_parameters INTEGER NOT NULL DEFAULT 0,
+                result_path TEXT,
+                extraction_seconds REAL,
+                ai_seconds REAL,
+                doc_seconds REAL,
+                duration_seconds REAL,
                 FOREIGN KEY (run_id) REFERENCES generation_runs(id)
             );
 
@@ -73,11 +80,27 @@ def init_db() -> None:
             conn.commit()
         except sqlite3.OperationalError:
             pass  # coluna já existe
+        try:
+            conn.execute("ALTER TABLE generation_runs ADD COLUMN extraction_engine TEXT NOT NULL DEFAULT 'pbixray'")
+            conn.commit()
+        except sqlite3.OperationalError:
+            pass  # coluna já existe
+        try:
+            conn.execute("ALTER TABLE generation_run_datasets ADD COLUMN result_path TEXT")
+            conn.commit()
+        except sqlite3.OperationalError:
+            pass  # coluna já existe
+        for timing_col in ("extraction_seconds", "ai_seconds", "doc_seconds", "duration_seconds"):
+            try:
+                conn.execute(f"ALTER TABLE generation_run_datasets ADD COLUMN {timing_col} REAL")
+                conn.commit()
+            except sqlite3.OperationalError:
+                pass  # coluna já existe
         conn.commit()
     finally:
         conn.close()
 
-# Rótulos amigáveis para provider_type — sempre estes 5 no gráfico: Google, OpenAI, Claude, OpenRouter, Local
+# Rótulos amigáveis para provider_type (gráfico da Home só lista tipos com execuções > 0)
 def get_app_setting(key: str, default: Optional[str] = None) -> Optional[str]:
     init_db()
     conn = _get_conn()
@@ -109,8 +132,10 @@ def set_app_setting(key: str, value: str) -> None:
 
 
 def get_ui_language() -> str:
-    saved = get_app_setting("ui_language", DEFAULT_LANGUAGE)
-    return normalize_language(saved)
+    saved = get_app_setting("ui_language")
+    if saved is not None and str(saved).strip():
+        return normalize_language(saved)
+    return detect_system_language()
 
 
 def set_ui_language(language: str) -> str:
@@ -124,16 +149,34 @@ PROVIDER_TYPE_LABELS = {
     "claude": "Claude",
     "openrouter": "OpenRouter",
     "local": "Local",
+    "cursor": "Cursor",
 }
-
-# Ordem fixa para o gráfico "Execuções por tipo de provedor"
-PROVIDER_TYPE_ORDER = ["google", "openai", "claude", "openrouter", "local"]
 
 
 def _provider_type_label(provider_type: Optional[str]) -> str:
     if not provider_type:
         return "Local"
     return PROVIDER_TYPE_LABELS.get(provider_type.lower(), provider_type.capitalize())
+
+
+def _coerce_optional_float(value: Any) -> Optional[float]:
+    """Converte valores em float quando possível, devolvendo None para vazios/NaN."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if not value.strip():
+            return None
+        try:
+            value = float(value)
+        except ValueError:
+            return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    if result != result:  # NaN
+        return None
+    return result
 
 
 def _recent_run_file_label(folder: Optional[str], dataset_names_raw: Optional[str], datasets_count: int) -> str:
@@ -150,6 +193,165 @@ def _recent_run_file_label(folder: Optional[str], dataset_names_raw: Optional[st
         return folder_name
 
     return "—"
+
+
+# Mesma ordenação/consulta usada pela Home e pela lista paginada de Análises
+_SQL_SUCCESSFUL_RUN_DETAIL = """
+    SELECT
+        r.id,
+        r.started_at,
+        r.finished_at,
+        CASE
+            WHEN r.finished_at IS NOT NULL AND r.started_at IS NOT NULL
+            THEN (julianday(r.finished_at) - julianday(r.started_at)) * 86400.0
+            ELSE NULL
+        END AS run_duration_seconds,
+        r.datasets_count,
+        r.use_ai,
+        r.provider_type,
+        COALESCE(r.extraction_engine, 'pbixray') AS extraction_engine,
+        r.result_path,
+        r.folder,
+        (
+            SELECT GROUP_CONCAT(d.dataset_name, '||')
+            FROM generation_run_datasets d
+            WHERE d.run_id = r.id
+            ORDER BY d.id
+        ) AS dataset_names,
+        (
+            SELECT GROUP_CONCAT(COALESCE(d.result_path, r.result_path, ''), '||')
+            FROM generation_run_datasets d
+            WHERE d.run_id = r.id
+            ORDER BY d.id
+        ) AS dataset_result_paths,
+        (
+            SELECT GROUP_CONCAT(COALESCE(CAST(d.duration_seconds AS TEXT), ''), '||')
+            FROM generation_run_datasets d
+            WHERE d.run_id = r.id
+            ORDER BY d.id
+        ) AS dataset_durations,
+        (
+            SELECT GROUP_CONCAT(COALESCE(CAST(d.extraction_seconds AS TEXT), ''), '||')
+            FROM generation_run_datasets d
+            WHERE d.run_id = r.id
+            ORDER BY d.id
+        ) AS dataset_extraction_seconds,
+        (
+            SELECT GROUP_CONCAT(COALESCE(CAST(d.ai_seconds AS TEXT), ''), '||')
+            FROM generation_run_datasets d
+            WHERE d.run_id = r.id
+            ORDER BY d.id
+        ) AS dataset_ai_seconds,
+        (
+            SELECT GROUP_CONCAT(COALESCE(CAST(d.doc_seconds AS TEXT), ''), '||')
+            FROM generation_run_datasets d
+            WHERE d.run_id = r.id
+            ORDER BY d.id
+        ) AS dataset_doc_seconds
+    FROM generation_runs r
+    WHERE r.status = 'success'
+    ORDER BY r.started_at DESC
+"""
+
+
+def _row_field(row: Any, key: str, default: Any = None) -> Any:
+    """Lê um campo opcional de uma sqlite3.Row sem disparar IndexError."""
+    try:
+        keys = row.keys()  # type: ignore[attr-defined]
+    except Exception:
+        keys = []
+    if key in keys:
+        return row[key]
+    return default
+
+
+def _parse_optional_float_list(raw: Optional[str]) -> List[Optional[float]]:
+    if raw is None:
+        return []
+    out: List[Optional[float]] = []
+    for token in raw.split("||"):
+        token = token.strip()
+        if not token:
+            out.append(None)
+            continue
+        try:
+            out.append(float(token))
+        except ValueError:
+            out.append(None)
+    return out
+
+
+def dashboard_run_row_to_dict(row: Any) -> Dict[str, Any]:
+    """Monta o dict de uma linha SQLite (dashboard / análise), antes do enriquecimento com disco."""
+    dataset_names = [name for name in (row["dataset_names"] or "").split("||") if name]
+    result_paths = [path for path in (row["dataset_result_paths"] or "").split("||")]
+    result_path_fallback = row["result_path"] or ""
+    durations = _parse_optional_float_list(_row_field(row, "dataset_durations"))
+    extraction_durations = _parse_optional_float_list(_row_field(row, "dataset_extraction_seconds"))
+    ai_durations = _parse_optional_float_list(_row_field(row, "dataset_ai_seconds"))
+    doc_durations = _parse_optional_float_list(_row_field(row, "dataset_doc_seconds"))
+    datasets: List[Dict[str, Any]] = []
+    for idx, name in enumerate(dataset_names):
+        result_path = (
+            result_paths[idx]
+            if idx < len(result_paths) and result_paths[idx]
+            else result_path_fallback
+        )
+        item: Dict[str, Any] = {
+            "name": name,
+            "resultPath": result_path,
+            "durationSeconds": durations[idx] if idx < len(durations) else None,
+            "extractionSeconds": extraction_durations[idx] if idx < len(extraction_durations) else None,
+            "aiSeconds": ai_durations[idx] if idx < len(ai_durations) else None,
+            "docSeconds": doc_durations[idx] if idx < len(doc_durations) else None,
+        }
+        datasets.append(item)
+    started_at = row["started_at"]
+    finished_at = _row_field(row, "finished_at")
+    run_duration_seconds = _coerce_optional_float(_row_field(row, "run_duration_seconds"))
+    use_ai_val = row["use_ai"]
+    datasets_count = row["datasets_count"] or 0
+    return {
+        "runId": row["id"],
+        "startedAt": started_at,
+        "finishedAt": finished_at,
+        "runDurationSeconds": run_duration_seconds,
+        "datasetsCount": datasets_count,
+        "useAi": bool(use_ai_val),
+        "providerTypeLabel": "Sem IA" if not use_ai_val else _provider_type_label(row["provider_type"]),
+        "extractionEngine": normalize_extraction_engine(row["extraction_engine"]),
+        "resultPath": result_path_fallback,
+        "fileLabel": _recent_run_file_label(row["folder"], row["dataset_names"], datasets_count),
+        "datasets": datasets,
+    }
+
+
+def count_success_generation_runs() -> int:
+    init_db()
+    conn = _get_conn()
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) FROM generation_runs WHERE status = 'success'"
+        ).fetchone()
+        return int(row[0] or 0) if row else 0
+    finally:
+        conn.close()
+
+
+def fetch_dashboard_runs_sql_page(offset: int, limit: int) -> List[Dict[str, Any]]:
+    """Página direta pelo SQLite (offset = linhas a pular desde o mais recente)."""
+    if limit <= 0:
+        return []
+    init_db()
+    conn = _get_conn()
+    try:
+        cur = conn.execute(
+            _SQL_SUCCESSFUL_RUN_DETAIL + "\nLIMIT ? OFFSET ?",
+            (limit, max(0, offset)),
+        )
+        return [dashboard_run_row_to_dict(r) for r in cur.fetchall()]
+    finally:
+        conn.close()
 
 
 def clear_all_runs() -> None:
@@ -171,19 +373,21 @@ def insert_run(
     provider_config_id: Optional[str] = None,
     provider_name: Optional[str] = None,
     provider_type: Optional[str] = None,
+    extraction_engine: Optional[str] = None,
 ) -> None:
     """Registra o início de uma execução."""
     init_db()
     started_at = datetime.utcnow().isoformat() + "Z"
+    engine = normalize_extraction_engine(extraction_engine)
     conn = _get_conn()
     try:
         conn.execute(
             """
             INSERT INTO generation_runs
-            (id, started_at, folder, result_path, use_ai, provider_config_id, provider_name, provider_type, status, error_message, datasets_count)
-            VALUES (?, ?, ?, NULL, ?, ?, ?, ?, 'running', NULL, 0)
+            (id, started_at, folder, result_path, use_ai, provider_config_id, provider_name, provider_type, extraction_engine, status, error_message, datasets_count)
+            VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, 'running', NULL, 0)
             """,
-            (run_id, started_at, folder, 1 if use_ai else 0, provider_config_id, provider_name, provider_type or None),
+            (run_id, started_at, folder, 1 if use_ai else 0, provider_config_id, provider_name, provider_type or None, engine),
         )
         conn.commit()
     except sqlite3.OperationalError:
@@ -225,8 +429,8 @@ def update_run_success(
                 conn.execute(
                     """
                     INSERT INTO generation_run_datasets
-                    (run_id, dataset_name, num_tables, num_columns, num_measures, num_relationships, num_calculation_groups, num_parameters)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (run_id, dataset_name, num_tables, num_columns, num_measures, num_relationships, num_calculation_groups, num_parameters, result_path, extraction_seconds, ai_seconds, doc_seconds, duration_seconds)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         run_id,
@@ -237,6 +441,11 @@ def update_run_success(
                         ds.get("num_relationships", 0),
                         ds.get("num_calculation_groups", 0),
                         ds.get("num_parameters", 0),
+                        ds.get("result_path") or result_path,
+                        _coerce_optional_float(ds.get("extraction_seconds")),
+                        _coerce_optional_float(ds.get("ai_seconds")),
+                        _coerce_optional_float(ds.get("doc_seconds")),
+                        _coerce_optional_float(ds.get("duration_seconds")),
                     ),
                 )
         conn.commit()
@@ -293,47 +502,90 @@ def _count_tables_from_columns_csv(path: str) -> int:
         return 0
 
 
-def compute_datasets_summary(result_path: str) -> Tuple[int, List[Dict[str, Any]]]:
+def compute_datasets_summary(
+    result_path: str,
+    dataset_timings: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> Tuple[int, List[Dict[str, Any]]]:
     """
     Lê result_path/Arquivos/ e metadata_run.json (ou listdir) e calcula contagens
     por dataset. Retorna (datasets_count, list[dict] com dataset_name e contagens).
+
+    Quando ``dataset_timings`` é passado, anexa as durações por fase
+    (extraction_seconds, ai_seconds, doc_seconds, duration_seconds) ao item.
+    Caso contrário tenta ler de ``metadata_run.json`` (chave ``dataset_timings``).
     """
     arquivos_dir = os.path.join(result_path, "Arquivos")
-    if not os.path.isdir(arquivos_dir):
-        return 0, []
-
     dataset_names = []
+    dataset_result_paths: Dict[str, str] = {}
+    meta_dataset_timings: Dict[str, Dict[str, Any]] = {}
     meta_path = os.path.join(result_path, "metadata_run.json")
     if os.path.isfile(meta_path):
         try:
             with open(meta_path, "r", encoding="utf-8") as f:
                 meta = json.load(f)
             dataset_names = meta.get("datasets") or []
+            raw_result_paths = meta.get("dataset_result_paths") or {}
+            if isinstance(raw_result_paths, dict):
+                dataset_result_paths = {
+                    str(name): str(path)
+                    for name, path in raw_result_paths.items()
+                    if name and path
+                }
+            raw_timings = meta.get("dataset_timings") or {}
+            if isinstance(raw_timings, dict):
+                for name, timings in raw_timings.items():
+                    if isinstance(timings, dict):
+                        meta_dataset_timings[str(name)] = timings
         except Exception:
             pass
     if not dataset_names:
+        if not os.path.isdir(arquivos_dir):
+            return 0, []
         dataset_names = [
             d for d in os.listdir(arquivos_dir)
             if os.path.isdir(os.path.join(arquivos_dir, d))
         ]
 
+    timings_lookup = dict(meta_dataset_timings)
+    if dataset_timings:
+        for name, timings in dataset_timings.items():
+            if isinstance(timings, dict):
+                timings_lookup[str(name)] = timings
+
     summary = []
     for name in dataset_names:
-        base = os.path.join(arquivos_dir, name)
+        dataset_result_path = dataset_result_paths.get(name, result_path)
+        base = os.path.join(dataset_result_path, "Arquivos", name)
+        if not os.path.isdir(base):
+            base = os.path.join(arquivos_dir, name)
         num_columns = _count_csv_lines(os.path.join(base, "columns.csv"))
         num_measures = _count_csv_lines(os.path.join(base, "measures.csv"))
         num_relationships = _count_csv_lines(os.path.join(base, "relationships.csv"))
         num_calculation_groups = _count_csv_lines(os.path.join(base, "calculation_groups.csv"))
         num_parameters = _count_csv_lines(os.path.join(base, "parameters.csv"))
         num_tables = _count_tables_from_columns_csv(os.path.join(base, "columns.csv"))
+        timings = timings_lookup.get(name) or {}
+        extraction_seconds = _coerce_optional_float(timings.get("extraction_seconds"))
+        ai_seconds = _coerce_optional_float(timings.get("ai_seconds"))
+        doc_seconds = _coerce_optional_float(timings.get("doc_seconds"))
+        duration_seconds = _coerce_optional_float(timings.get("duration_seconds"))
+        if duration_seconds is None:
+            partials = [v for v in (extraction_seconds, ai_seconds, doc_seconds) if v is not None]
+            if partials:
+                duration_seconds = sum(partials)
         summary.append({
             "dataset_name": name,
+            "result_path": dataset_result_path,
             "num_tables": num_tables,
             "num_columns": num_columns,
             "num_measures": num_measures,
             "num_relationships": num_relationships,
             "num_calculation_groups": num_calculation_groups,
             "num_parameters": num_parameters,
+            "extraction_seconds": extraction_seconds,
+            "ai_seconds": ai_seconds,
+            "doc_seconds": doc_seconds,
+            "duration_seconds": duration_seconds,
         })
     return len(summary), summary
 
@@ -365,7 +617,7 @@ def get_metrics() -> Dict[str, Any]:
             else:
                 total_without_ai = row[1]
 
-        # Por tipo de provedor: sempre os 5 (Google, OpenAI, Claude, OpenRouter, Local), com 0 se não usou
+        # Por tipo de provedor: só tipos usados pelo menos uma vez, ordenados por contagem desc.
         cur = conn.execute(
             """
             SELECT COALESCE(provider_type, 'local') AS pt, COUNT(*) AS n
@@ -374,11 +626,15 @@ def get_metrics() -> Dict[str, Any]:
             GROUP BY COALESCE(provider_type, 'local')
             """
         )
-        count_by_type = {row[0].lower() if row[0] else "local": row[1] for row in cur}
-        providers = [
-            {"provider": _provider_type_label(pt), "count": count_by_type.get(pt, 0)}
-            for pt in PROVIDER_TYPE_ORDER
-        ]
+        pairs: List[Tuple[str, int]] = []
+        for row in cur:
+            pt_raw = row[0] or "local"
+            pt = str(pt_raw).lower()
+            count = row[1] or 0
+            if count > 0:
+                pairs.append((pt, int(count)))
+        pairs.sort(key=lambda item: (-item[1], _provider_type_label(item[0]).lower()))
+        providers = [{"provider": _provider_type_label(pt), "count": n} for pt, n in pairs]
 
         # Por dia (date(started_at)), últimos registros
         cur = conn.execute(
@@ -406,36 +662,8 @@ def get_metrics() -> Dict[str, Any]:
         )
 
         # Últimas execuções: data/hora com fuso (UTC) e tipo de provedor
-        cur = conn.execute(
-            """
-            SELECT
-                r.started_at,
-                r.datasets_count,
-                r.use_ai,
-                r.provider_type,
-                r.folder,
-                (
-                    SELECT GROUP_CONCAT(d.dataset_name, '||')
-                    FROM generation_run_datasets d
-                    WHERE d.run_id = r.id
-                    ORDER BY d.id
-                ) AS dataset_names
-            FROM generation_runs r
-            WHERE r.status = 'success'
-            ORDER BY r.started_at DESC
-            LIMIT 8
-            """
-        )
-        recent_runs = [
-            {
-                "startedAt": row[0],
-                "datasetsCount": row[1],
-                "useAi": bool(row[2]),
-                "providerTypeLabel": "Sem IA" if not row[2] else _provider_type_label(row[3]),
-                "fileLabel": _recent_run_file_label(row[4], row[5], row[1] or 0),
-            }
-            for row in cur
-        ]
+        cur = conn.execute(_SQL_SUCCESSFUL_RUN_DETAIL + "\nLIMIT 5 OFFSET 0")
+        recent_runs = [dashboard_run_row_to_dict(r) for r in cur.fetchall()]
 
         # Totais agregados do modelo (tabelas, colunas, medidas, relacionamentos etc.)
         cur = conn.execute(
