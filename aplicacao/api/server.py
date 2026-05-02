@@ -252,46 +252,12 @@ def put_ui_language(body: UiLanguageUpdate):
     return {"ok": True, "language": saved}
 
 
-def build_dependency_response(engine: Optional[str] = None):
-    selected_engine = normalize_extraction_engine(engine or carregar_config_bruto().get("default_extraction_engine"))
+def build_dependency_response() -> list:
+    """Lista apenas dependências do fluxo padrão (extração pbixray + diagramas)."""
     resolved = resolve_dependency_paths(carregar_config_bruto())
     result = []
 
     ensure_embedded_dependency_paths()
-
-    if selected_engine == "daxstudio":
-        pbi = resolved.get("pbi_desktop", "")
-        result.append(
-            {
-                "name": "Power BI Desktop",
-                "config_key": "pbi_desktop",
-                "path": pbi,
-                "found": os.path.isfile(pbi) if pbi else False,
-                "url": "https://powerbi.microsoft.com/desktop/",
-            }
-        )
-
-        dax = resolved.get("cmd", "")
-        result.append(
-            {
-                "name": "DAX Studio",
-                "config_key": "cmd",
-                "path": dax,
-                "found": os.path.isfile(dax) if dax else False,
-                "url": "https://daxstudio.org/",
-            }
-        )
-
-        ssas = resolved.get("ssas_dll", "")
-        result.append(
-            {
-                "name": "Analysis Services DLL",
-                "config_key": "ssas_dll",
-                "path": ssas,
-                "found": os.path.isfile(ssas) if ssas else False,
-                "url": "https://daxstudio.org/",
-            }
-        )
 
     graphviz_bin = resolved.get("graphviz_bin") or get_portable_graphviz_bin()
     graphviz_ok = bool(graphviz_bin) or shutil.which("dot") is not None
@@ -308,8 +274,8 @@ def build_dependency_response(engine: Optional[str] = None):
 
 
 @app.get("/api/dependencies")
-def check_dependencies(engine: Optional[str] = None):
-    return {"dependencies": build_dependency_response(engine)}
+def check_dependencies():
+    return {"dependencies": build_dependency_response()}
 
 
 def run_process(

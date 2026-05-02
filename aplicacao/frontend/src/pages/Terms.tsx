@@ -48,7 +48,7 @@ export function Terms() {
           title: "6. Isenção de garantias",
           paragraphs: [
             "O Software é fornecido \"no estado em que se encontra\" (\"as is\"), sem garantias de qualquer tipo, sejam expressas ou implícitas, incluindo, sem limitação, garantias de adequação a uma finalidade específica, ausência de falhas ou funcionamento ininterrupto.",
-            "Embora se busque manter a qualidade e estabilidade da ferramenta, não há garantia de que o Software estará sempre disponível, livre de erros ou compatível com todas as versões futuras do Power BI, DAX Studio, Graphviz ou outros componentes.",
+            "Embora se busque manter a qualidade e estabilidade da ferramenta, não há garantia de que o Software estará sempre disponível, livre de erros ou compatível com todas as versões futuras do Power BI, formatos de arquivo .pbix, componentes externos (por exemplo Graphviz) ou outros componentes.",
           ],
         },
         {
@@ -130,7 +130,7 @@ export function Terms() {
           title: "6. Disclaimer of warranties",
           paragraphs: [
             "The Software is provided \"as is\", without any kind of warranty, express or implied, including, without limitation, warranties of fitness for a particular purpose, absence of defects, or uninterrupted operation.",
-            "Although efforts are made to maintain quality and stability, there is no guarantee that the Software will always be available, error‑free, or compatible with all future versions of Power BI, DAX Studio, Graphviz, or other components.",
+            "Although efforts are made to maintain quality and stability, there is no guarantee that the Software will always be available, error‑free, or compatible with all future versions of Power BI, .pbix file formats, external components (such as Graphviz), or other components.",
           ],
         },
         {
@@ -212,7 +212,7 @@ export function Terms() {
           title: "6. Exclusión de garantías",
           paragraphs: [
             "El Software se proporciona \"tal cual\" (\"as is\"), sin garantías de ningún tipo, ya sean expresas o implícitas, incluidas, entre otras, las garantías de idoneidad para un fin específico, ausencia de fallos o funcionamiento ininterrumpido.",
-            "Aunque se procura mantener la calidad y estabilidad de la herramienta, no se garantiza que el Software esté siempre disponible, libre de errores o sea compatible con todas las versiones futuras de Power BI, DAX Studio, Graphviz u otros componentes.",
+            "Aunque se procura mantener la calidad y estabilidad de la herramienta, no se garantiza que el Software esté siempre disponible, libre de errores o sea compatible con todas las versiones futuras de Power BI, formatos de archivo .pbix, componentes externos (por ejemplo Graphviz) u otros componentes.",
           ],
         },
         {
