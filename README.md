@@ -16,16 +16,14 @@ Sistema de geração de documentação técnica para arquivos `.pbix` do Power B
 - Geração de documentação Word a partir de arquivos `.pbix` (local e offline)
 - Múltiplos provedores de IA (Google, OpenAI, Claude, OpenRouter, LLM local) com prompts personalizados
 - Modo "apenas metadados" (extração sem IA)
-- Configuração de caminhos (DAX Studio, Analysis Services DLL, Power BI Desktop)
-- Verificação de dependências e links para instalação
+- Extração padrão do modelo direto do `.pbix` (motor **pbixray**), sem abrir o Power BI Desktop
+- Configurações de logo e pasta de exportação; verificação de **Graphviz** (`dot`) para diagramas
 - Recursos na nuvem (organização, versões, aprovações, portal) via backend em `stack-web/backend/`
 
 ## Requisitos para desenvolvimento
 
-- **Python 3.11** (obrigatório: o pacote `pythonnet`, usado na extração do modelo semântico, tem melhor compatibilidade com 3.11 no Windows)
-- Power BI Desktop
-- DAX Studio instalado ou `aplicacao/daxstudio-portable/` preenchido
-- Graphviz instalado ou `aplicacao/graphviz-portable/` preenchido
+- **Python 3.11** (recomendado no Windows; dependências da extração seguem o ambiente do `requirements.txt`)
+- **Graphviz** (`dot` no PATH) ou pasta `aplicacao/graphviz-portable/` com `bin/dot.exe` (diagramas na documentação)
 - Node.js 18+ (para build do frontend)
 
 ## Como rodar o aplicativo desktop (dev)
@@ -79,21 +77,13 @@ No modo vitrine, a Home também pode ser aberta no frontend dev por:
 
 ## Instalador Windows (usuário final)
 
-Para o usuário final, o objetivo é que **baste instalar o app e apontar para o Power BI Desktop**, sem ter que instalar DAX Studio ou Graphviz separadamente.
+Para o usuário final, o fluxo padrão é **instalar o app e gerar documentação a partir dos `.pbix`**, com extração **pbixray** (leitura direta do pacote). Para **diagramas** na Word, o build deve incluir o **Graphviz** portátil ou o usuário precisa de `dot` disponível (PATH ou pasta configurada).
 
 1. Ícone e marca do app desktop: coloque **`aplicacao/assets/icon.png`** (veja `aplicacao/assets/README-ICONE.txt`).
-2. Coloque os binários portáteis nas pastas abaixo, dentro de `aplicacao/`:
-   - `aplicacao/daxstudio-portable/`  
-     - Deve conter pelo menos `dscmd.exe` na raiz e `bin/Microsoft.AnalysisServices.dll` na pasta `bin` da versão portátil do DAX Studio.
-   - `aplicacao/graphviz-portable/`  
-     - Deve conter uma instalação portátil do Graphviz, com `bin/dot.exe`.
+2. **Graphviz portátil** (recomendado no instalador): em `aplicacao/graphviz-portable/`, com `bin/dot.exe` (o `electron-builder` copia essa pasta para o pacote; ver `aplicacao/frontend/package.json`).
 3. Faça o build do frontend do app em `aplicacao/frontend` (ou deixe que o script abaixo rode `npm run build`).
 4. Gere o pacote de release com **`aplicacao/create_app.bat`** ou **`aplicacao/build_full.bat`** (na pasta `aplicacao/`): sincroniza ícones, build Vite, API com PyInstaller (`aplicacao/dist/Power-BI-Doc-Facil-API.exe`) e **instalador NSIS + executável portátil** via electron-builder em **`aplicacao/frontend/dist-electron/`** — por exemplo `Power-BI-Doc-Facil-Setup-{versão}.exe` e `Power-BI-Doc-Facil-Portable-{versão}.exe` (a versão vem de `aplicacao/frontend/package.json`). Opcional: um instalador alternativo com **Inno Setup** (`aplicacao/installer/installer.iss`, saída em `aplicacao/output/`) após esse build; detalhes em `aplicacao/installer/README.txt`.
-5. Na primeira execução do app instalado:
-   - o app priorizará o DAX Studio portátil embutido, quando a pasta existir;
-   - a DLL `Microsoft.AnalysisServices.dll` será resolvida a partir de `daxstudio-portable/bin`;
-   - o Graphviz portátil será usado antes de instalações no sistema;
-   - o usuário normalmente só precisa configurar o caminho do **Power BI Desktop** em Configurações.
+5. Na primeira execução do app instalado, o Graphviz portátil (quando existir no pacote) é usado antes de uma instalação do Graphviz no sistema.
 
 ## Stack web (outro repositório no futuro)
 
@@ -101,18 +91,9 @@ Tudo que não é o app desktop está em **`stack-web/`** (`frontend-web`, `backe
 
 ## Configuração do aplicativo
 
-Na primeira execução a partir do código-fonte, ainda é possível configurar todos os caminhos manualmente em **Configurações**:
+Na interface **Configurações** do app: **logo do relatório** e **pasta padrão de exportação** dos resultados. Provedores de IA e chaves ficam em **Provedores de IA**.
 
-- **DAX Studio CLI** (`dscmd.exe`)
-- **Analysis Services DLL** (`Microsoft.AnalysisServices.dll`)
-- **Power BI Desktop** (`PBIDesktop.exe`)
-- **API Key** (Gemini ou outro provedor)
-
-Já na versão empacotada para o usuário final:
-
-- Os caminhos de **DAX Studio CLI** e **Analysis Services DLL** são resolvidos automaticamente a partir da pasta `daxstudio-portable` embutida no instalador, quando existir.
-- O Graphviz portátil é detectado a partir da pasta `graphviz-portable` (quando existir).
-- O usuário tipicamente precisa apenas configurar o caminho do **Power BI Desktop**.
+A extração usa o motor **pbixray** por padrão. O executável **`dot`** do Graphviz é usado para gerar diagramas (cópia portátil junto ao app, variável de ambiente/PATH ou caminho avançado no arquivo de configuração da API, conforme o ambiente).
 
 As configurações da API empacotada ficam em `%LOCALAPPDATA%\PowerBI-Doc-Facil\`.
 

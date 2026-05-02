@@ -12,7 +12,8 @@ import pandas as pd
 
 EXTRACTION_ENGINE_DAXSTUDIO = "daxstudio"
 EXTRACTION_ENGINE_PBIXRAY = "pbixray"
-SUPPORTED_EXTRACTION_ENGINES = (EXTRACTION_ENGINE_DAXSTUDIO, EXTRACTION_ENGINE_PBIXRAY)
+# Motor legado "daxstudio" não é mais exposto; valores antigos viram pbixray.
+SUPPORTED_EXTRACTION_ENGINES = (EXTRACTION_ENGINE_PBIXRAY,)
 
 
 CSV_COLUMNS: Dict[str, List[str]] = {
@@ -70,6 +71,8 @@ CSV_COLUMNS: Dict[str, List[str]] = {
 
 def normalize_extraction_engine(value: str | None) -> str:
     normalized = (value or "").strip().lower()
+    if normalized == EXTRACTION_ENGINE_DAXSTUDIO:
+        return EXTRACTION_ENGINE_PBIXRAY
     if normalized in SUPPORTED_EXTRACTION_ENGINES:
         return normalized
     return EXTRACTION_ENGINE_PBIXRAY

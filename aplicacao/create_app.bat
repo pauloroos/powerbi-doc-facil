@@ -67,5 +67,5 @@ echo API local: dist\Power-BI-Doc-Facil-API.exe
 echo Artefatos: frontend\dist-electron\
 dir /b "frontend\dist-electron\Power-BI-Doc-Facil-*.exe" 2>nul
 echo Graphviz portatil sera incluido quando existir em graphviz-portable.
-echo DAX Studio portatil nao sera incluido nos artefatos.
+echo Fluxo padrao de extracao: pbixray ^(leitura direta do .pbix^).
 if "%NO_PAUSE%"=="0" pause

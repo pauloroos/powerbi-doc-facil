@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 
 class ApiDependenciesTest(unittest.TestCase):
-    def test_pbixray_dependencies_only_require_graphviz(self):
+    def test_dependencies_only_list_graphviz(self):
         from api.server import build_dependency_response
 
         with patch("api.server.resolve_dependency_paths") as resolve_paths, patch("api.server.ensure_embedded_dependency_paths"), patch("api.server.shutil.which") as which:
@@ -15,31 +15,27 @@ class ApiDependenciesTest(unittest.TestCase):
             }
             which.return_value = None
 
-            deps = build_dependency_response("pbixray")
+            deps = build_dependency_response()
 
         self.assertEqual([dep["name"] for dep in deps], ["Graphviz"])
         self.assertTrue(deps[0]["found"])
 
-    def test_daxstudio_dependencies_include_powerbi_daxstudio_ssas_and_graphviz(self):
+    def test_dependency_list_ignores_legacy_engine_param(self):
         from api.server import build_dependency_response
 
-        with patch("api.server.resolve_dependency_paths") as resolve_paths, patch("api.server.ensure_embedded_dependency_paths"), patch("api.server.shutil.which") as which, patch("api.server.os.path.isfile") as is_file:
+        with patch("api.server.resolve_dependency_paths") as resolve_paths, patch("api.server.ensure_embedded_dependency_paths"), patch("api.server.shutil.which") as which:
             resolve_paths.return_value = {
                 "cmd": r"C:\DAX Studio\dscmd.exe",
                 "ssas_dll": r"C:\DAX Studio\bin\Microsoft.AnalysisServices.dll",
                 "pbi_desktop": r"C:\Program Files\Microsoft Power BI Desktop\bin\PBIDesktop.exe",
                 "graphviz_bin": "",
             }
-            is_file.return_value = True
             which.return_value = "dot"
 
-            deps = build_dependency_response("daxstudio")
+            deps = build_dependency_response()
 
-        self.assertEqual(
-            [dep["name"] for dep in deps],
-            ["Power BI Desktop", "DAX Studio", "Analysis Services DLL", "Graphviz"],
-        )
-        self.assertTrue(all(dep["found"] for dep in deps))
+        self.assertEqual([dep["name"] for dep in deps], ["Graphviz"])
+        self.assertTrue(deps[0]["found"])
 
 
 if __name__ == "__main__":

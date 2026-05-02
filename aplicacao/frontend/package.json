@@ -26,11 +26,11 @@
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.2.19",
     "@vitejs/plugin-react": "^4.2.1",
-    "electron": "^41.0.2",
+    "electron": "^41.5.0",
     "electron-builder": "^26.0.12",
     "rcedit": "^5.0.2",
     "typescript": "^5.3.3",
-    "vite": "^7.3.1"
+    "vite": "^7.3.2"
   },
   "build": {
     "appId": "com.powerbidocfacil.desktop",
