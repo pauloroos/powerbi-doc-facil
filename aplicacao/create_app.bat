@@ -10,7 +10,7 @@ if exist "frontend\build" rmdir /s /q "frontend\build"
 if exist "frontend\dist-electron" rmdir /s /q "frontend\dist-electron"
 
 echo Icone do app: obrigatorio aplicacao\assets\icon.png ^(veja assets\README-ICONE.txt^)
-echo Build do frontend desktop (Electron)...
+echo Preparando frontend desktop...
 cd frontend
 call npm install
 if errorlevel 1 (
@@ -19,17 +19,26 @@ if errorlevel 1 (
     if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
-call npm run electron:pack
+call npm run assets:sync
 if errorlevel 1 (
-    echo Falha no build do Electron. Execute antes: cd frontend ^&^& npm install ^&^& npm run electron:pack
+    echo Falha ao sincronizar assets do frontend.
+    cd ..
+    if "%NO_PAUSE%"=="0" pause
+    exit /b 1
+)
+call npm run build
+if errorlevel 1 (
+    echo Falha no build do frontend.
     cd ..
     if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
 cd ..
 
-if not exist "frontend\dist-electron\win-unpacked\Power BI Doc Facil.exe" (
-    echo App Electron nao encontrado apos build.
+echo Instalando dependencias Python da API...
+py -3.11 -m pip install -r requirements.txt
+if errorlevel 1 (
+    echo Falha ao instalar dependencias Python da API.
     if "%NO_PAUSE%"=="0" pause
     exit /b 1
 )
@@ -42,9 +51,21 @@ if errorlevel 1 (
     exit /b 1
 )
 
+echo Gerando instalador NSIS e portable com electron-builder...
+cd frontend
+call npm run electron:pack
+if errorlevel 1 (
+    echo Falha ao gerar instalador/portable com electron-builder.
+    cd ..
+    if "%NO_PAUSE%"=="0" pause
+    exit /b 1
+)
+cd ..
+
 echo.
-echo App Electron: frontend\dist-electron\win-unpacked\Power BI Doc Facil.exe
 echo API local: dist\Power-BI-Doc-Facil-API.exe
-echo As pastas daxstudio-portable e graphviz-portable serao copiadas pelo instalador
-echo para a pasta raiz do aplicativo instalado.
+echo Artefatos: frontend\dist-electron\
+dir /b "frontend\dist-electron\Power-BI-Doc-Facil-*.exe" 2>nul
+echo Graphviz portatil sera incluido quando existir em graphviz-portable.
+echo DAX Studio portatil nao sera incluido nos artefatos.
 if "%NO_PAUSE%"=="0" pause

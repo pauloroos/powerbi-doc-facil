@@ -8,17 +8,21 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "test:version": "node scripts/test-version-utils.mjs",
+    "assets:sync": "python scripts/sync_brand_assets.py",
     "electron:dev": "electron .",
     "electron:start": "set NODE_ENV=production&& electron .",
-    "electron:pack": "python scripts/sync_brand_assets.py && npm run build && electron-builder --win dir && node scripts/patch-exe-icon.cjs"
+    "electron:pack": "electron-builder --win nsis portable"
   },
   "dependencies": {
+    "d3-force": "^3.0.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.22.0",
     "recharts": "^2.15.4"
   },
   "devDependencies": {
+    "@types/d3-force": "^3.0.10",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.2.19",
     "@vitejs/plugin-react": "^4.2.1",
@@ -47,12 +51,49 @@
       "dist/favicon.svg",
       "dist/pbi-ajuda-*.png"
     ],
+    "extraFiles": [
+      {
+        "from": "../dist/Power-BI-Doc-Facil-API.exe",
+        "to": "Power-BI-Doc-Facil-API.exe"
+      },
+      {
+        "from": "../graphviz-portable",
+        "to": "graphviz-portable",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../favicon.ico",
+        "to": "favicon.ico"
+      },
+      {
+        "from": "../assets/terms-of-use.txt",
+        "to": "Termos de Uso.txt"
+      }
+    ],
+    "afterPack": "scripts/patch-exe-icon.cjs",
     "win": {
       "target": [
-        "dir"
+        "nsis",
+        "portable"
       ],
       "artifactName": "Power-BI-Doc-Facil-${version}.${ext}",
       "signAndEditExecutable": false
+    },
+    "nsis": {
+      "artifactName": "Power-BI-Doc-Facil-Setup-${version}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Power BI Doc Facil",
+      "license": "../assets/terms-of-use.txt",
+      "include": "electron/installer.nsh",
+      "warningsAsErrors": false
+    },
+    "portable": {
+      "artifactName": "Power-BI-Doc-Facil-Portable-${version}.${ext}"
     }
   }
 }

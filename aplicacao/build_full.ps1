@@ -1,4 +1,4 @@
-# Build completo (Electron + API + Inno Setup). Executar na raiz do repo ou de qualquer pasta:
+# Build completo (Electron + API PyInstaller + NSIS/portable via electron-builder). Executar na raiz do repo ou de qualquer pasta:
 #   .\aplicacao\build_full.ps1
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

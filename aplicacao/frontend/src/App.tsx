@@ -5,6 +5,7 @@ import { TitleBar } from "./components/TitleBar";
 import { DonationCard } from "./components/ui";
 import { Home, showcaseMetrics } from "./pages/Home";
 import { Generate } from "./pages/Generate";
+import { Analysis } from "./pages/Analysis";
 import { Config } from "./pages/Config";
 import { Providers } from "./pages/Providers";
 import { Login } from "./pages/Login";
@@ -12,6 +13,7 @@ import { Organization } from "./pages/Organization";
 import { Help } from "./pages/Help";
 import { Terms } from "./pages/Terms";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { useI18n } from "./i18n";
 import styles from "./App.module.css";
 
@@ -39,10 +41,12 @@ function App() {
               <LanguageSwitcher />
             </div>
           )}
+          <UpdateBanner />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/showcase/home" element={<Home mockData={showcaseMetrics} />} />
             <Route path="/generate" element={<Generate />} />
+            <Route path="/analysis" element={<Analysis />} />
             <Route path="/config" element={<Config />} />
             <Route path="/providers" element={<Providers />} />
             <Route path="/login" element={<Login />} />

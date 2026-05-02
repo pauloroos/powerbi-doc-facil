@@ -13,6 +13,7 @@ dist/
 build/
 *.spec
 !PowerBI-Doc-Builder-Pro.spec
+!aplicacao/Power-BI-Doc-Facil-API.spec
 
 # Frontend do app desktop (aplicacao/frontend)
 aplicacao/frontend/node_modules/

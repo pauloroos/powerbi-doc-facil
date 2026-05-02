@@ -10,51 +10,144 @@ import time
 import psutil
 import pandas as pd
 import clr
-from docx import Document
 from docx.shared import Inches  # Import necessário para ajustar o tamanho da imagem
 from docx.shared import Pt, Cm
-from docx.shared import RGBColor
-from docx.oxml import parse_xml
-from docx.oxml import OxmlElement, ns
-from docx.oxml.ns import nsdecls
 from datetime import datetime
 from pathlib import Path
 import re
-from docx.shared import Cm
-from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
+from docx.enum.section import WD_SECTION_START
+from docx.enum.text import WD_LINE_SPACING, WD_PARAGRAPH_ALIGNMENT
 
 from core.helpers import *
 from core.ai_description import gerar_descricao_ia
 from core.diagram_generator import *
-from core.localization import get_doc_translations, get_error_message, normalize_language
+from core.extraction_engines import (
+    EXTRACTION_ENGINE_PBIXRAY,
+    PbixrayExtractionEngine,
+    normalize_extraction_engine,
+)
+from core.dax_measure_graph import save_measure_graph
+from core.localization import (
+    get_doc_translations,
+    get_error_message,
+    normalize_documentation_languages_list,
+    normalize_language,
+)
+from core.docx_theme import (
+    COLOR_HEADING,
+    COLOR_TEXT,
+    HEADER_LOGO_MAX_HEIGHT,
+    PT_COVER_MODEL,
+    PT_COVER_TITLE,
+    TABLE_WIDTH_FRAC,
+    add_cover_accent_paragraph,
+    apply_table_style,
+    configure_cover_page_without_header,
+    link_section_header_to_previous,
+    open_documentation_document,
+    scale_col_widths,
+    section_content_height_cm,
+    section_content_width_cm,
+    set_section_landscape,
+    set_section_margins,
+    setup_footer_datetime_and_page,
+)
+
+
+def _safe_output_name(name: str) -> str:
+    cleaned = re.sub(r'[<>:"/\\|?*]+', "_", name).strip(" .")
+    return cleaned or "PBIX"
+
+
+def _ai_text_failed(text: str) -> bool:
+    """Detecta se a string retornada por um provedor de IA representa falha.
+
+    Provedores em `core.ai_providers` retornam mensagens prefixadas com ``[ERRO]``
+    (ASCII) quando ocorre erro ou configuração ausente, sem levantar exceção.
+    Mantemos detecção do prefixo emoji legado por compatibilidade. String vazia
+    conta como falha para acionar o fallback.
+    """
+    if not text:
+        return True
+    stripped = text.lstrip()
+    if not stripped:
+        return True
+    if stripped.startswith("[ERRO]"):
+        return True
+    if stripped[0] == "\u274C":
+        return True
+    return stripped[0] == "?"
+
+
+def _build_output_plan(pasta_pbix, pbix_files_names, default_output_dir="", timestamp=None):
+    timestamp = timestamp or datetime.now().strftime("%Y%m%d_%H%M%S")
+    if not default_output_dir:
+        resultado_dir = os.path.join(pasta_pbix, "Resultado")
+        return {
+            "root_result_path": resultado_dir,
+            "datasets": {name: resultado_dir for name in pbix_files_names},
+            "dataset_result_paths": {name: resultado_dir for name in pbix_files_names},
+        }
+
+    root = normalize_path(default_output_dir)
+    return {
+        "root_result_path": root,
+        "datasets": {
+            name: os.path.join(root, f"{_safe_output_name(name)}_{timestamp}")
+            for name in pbix_files_names
+        },
+        "dataset_result_paths": {
+            name: os.path.join(root, f"{_safe_output_name(name)}_{timestamp}")
+            for name in pbix_files_names
+        },
+    }
+
 
 # Função para processar arquivos PBIX
-def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_prompt=None, language="pt-BR"):
+def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_prompt=None, language="pt-BR", documentation_languages=None, extraction_engine=None, ai_context_mode="sample"):
     # Normaliza o caminho (evita barras mistas em pastas OneDrive/Windows)
     pasta_pbix = normalize_path(pasta_pbix)
-    language = normalize_language(language)
-    doc_i18n = get_doc_translations(language)
+    if documentation_languages is None:
+        documentation_languages = [normalize_language(language)]
+    else:
+        documentation_languages = normalize_documentation_languages_list(documentation_languages)
+    if not documentation_languages:
+        documentation_languages = [normalize_language(language)]
+    fallback_lang = documentation_languages[0]
     # Path Power BI Files
     pbix_folder = pasta_pbix
     
     # Carregar arquivo config e Atribuindo às variáveis
     ensure_embedded_dependency_paths()
     config = carregar_config()
+    selected_engine = normalize_extraction_engine(extraction_engine or config.get("default_extraction_engine"))
     cmd = config.get("cmd", "")
     ssas_dll = config.get("ssas_dll", "")
     pbi_desktop = config.get("pbi_desktop", "")
     logo_path = config.get("logo_path", "")
+    default_output_dir = normalize_path(config.get("default_output_dir", ""))
     dax_workdir = os.path.dirname(cmd) if cmd else None
 
-    if not cmd or not os.path.isfile(cmd):
-        raise RuntimeError(get_error_message("config_dax_missing", language))
+    if selected_engine != EXTRACTION_ENGINE_PBIXRAY:
+        if not cmd or not os.path.isfile(cmd):
+            raise RuntimeError(get_error_message("config_dax_missing", fallback_lang))
 
-    if not pbi_desktop or not os.path.isfile(pbi_desktop):
-        raise RuntimeError(get_error_message("config_pbi_missing", language))
+        if not pbi_desktop or not os.path.isfile(pbi_desktop):
+            raise RuntimeError(get_error_message("config_pbi_missing", fallback_lang))
 
-    # Create the folder "results" if it does not exist
-    resultado_dir = os.path.join(pasta_pbix, "Resultado")
-    os.makedirs(resultado_dir, exist_ok=True)  # Cria a pasta "Resultado" se não existir
+    pbix_files_names = [os.path.splitext(f)[0] for f in os.listdir(pbix_folder) if f.endswith('.pbix')]
+    output_plan = _build_output_plan(pasta_pbix, pbix_files_names, default_output_dir)
+    resultado_dir = output_plan["root_result_path"]
+    os.makedirs(resultado_dir, exist_ok=True)
+    for dataset_result_dir in output_plan["datasets"].values():
+        os.makedirs(dataset_result_dir, exist_ok=True)
+
+    # Cronometragem por dataset (extração / IA / doc, em segundos)
+    dataset_timings: dict = {
+        name: {"extraction_seconds": 0.0, "ai_seconds": 0.0, "doc_seconds": 0.0}
+        for name in pbix_files_names
+    }
+    run_started_monotonic = time.monotonic()
 
     # DAX Query 
     dax_query = """
@@ -421,8 +514,17 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
             print("Timeout waiting for Power BI Desktop to close.")
             return False
 
+        def _record_dax_extraction(name: str, started_monotonic: float) -> None:
+            elapsed = max(0.0, time.monotonic() - started_monotonic)
+            bucket = dataset_timings.setdefault(
+                name,
+                {"extraction_seconds": 0.0, "ai_seconds": 0.0, "doc_seconds": 0.0},
+            )
+            bucket["extraction_seconds"] = bucket.get("extraction_seconds", 0.0) + elapsed
+
         # Iterate through each workspace
         for pbix_file_name in pbix_files_names:
+            extraction_t0 = time.monotonic()
             print(f"Processing: {pbix_file_name}.pbix")
             pbix_path = os.path.abspath(f"{pbix_folder}/{pbix_file_name}.pbix")
 
@@ -459,9 +561,11 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                     print("Error: Unable to retrieve database ID. O modelo pode demorar para abrir ou o .pbix pode não ter modelo de dados.")
                     subprocess.run(["taskkill", "/F", "/IM", "PBIDesktop.exe"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     time.sleep(2)
+                    _record_dax_extraction(pbix_file_name, extraction_t0)
                     continue  # Skip this, try next
             else:
                 print("No server found. Skipping this report.")
+                _record_dax_extraction(pbix_file_name, extraction_t0)
                 continue
 
             # Dax Studio Variables
@@ -478,6 +582,7 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                 print(f"Pulando {pbix_file_name}.pbix: modelo não carregou a tempo ou está vazio.")
                 subprocess.run(["taskkill", "/F", "/IM", "PBIDesktop.exe"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 time.sleep(2)
+                _record_dax_extraction(pbix_file_name, extraction_t0)
                 continue
 
             # Clean up any existing extract files before execution
@@ -521,6 +626,7 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                 print("Power BI Desktop was closed.")
                 time.sleep(5)
                 wait_for_powerbi_to_close()
+                _record_dax_extraction(pbix_file_name, extraction_t0)
                 continue
 
             # Close Power BI Desktop
@@ -555,7 +661,23 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                 else:
                     print(f"    File not found: {old_name}")
 
-            
+            extraction_seconds_dataset = max(0.0, time.monotonic() - extraction_t0)
+            report = {
+                "engine": "daxstudio",
+                "status": "success",
+                "dataset": pbix_file_name,
+                "pbix_file": f"{pbix_file_name}.pbix",
+                "generated_at": datetime.utcnow().isoformat() + "Z",
+                "extraction_seconds": round(extraction_seconds_dataset, 3),
+            }
+            with open(os.path.join(output_dir, "extraction_report.json"), "w", encoding="utf-8") as f:
+                json.dump(report, f, indent=2, ensure_ascii=False)
+            bucket = dataset_timings.setdefault(
+                pbix_file_name,
+                {"extraction_seconds": 0.0, "ai_seconds": 0.0, "doc_seconds": 0.0},
+            )
+            bucket["extraction_seconds"] = bucket.get("extraction_seconds", 0.0) + extraction_seconds_dataset
+
             # Wait for the process to actually terminate before opening the next file
             time.sleep(5)
             wait_for_powerbi_to_close()
@@ -563,12 +685,17 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
 
         print("Processing completed all pbix files in local folder.")
 
+    dataset_ai_status: dict = {}
+
     def create_documentation():
-        def create_semantic_model_doc(dataset_name):
-            output_dir = os.path.join(resultado_dir, "Arquivos", pbix_file_name)
-            directory = os.path.join(resultado_dir, "Arquivos", dataset_name)
-            doc = Document()
-            
+        def create_semantic_model_doc(dataset_name, doc_lang, imagem_diagrama_path):
+            doc_i18n = get_doc_translations(doc_lang)
+            dataset_result_dir = output_plan["datasets"].get(dataset_name, resultado_dir)
+            output_dir = os.path.join(dataset_result_dir, "Arquivos", dataset_name)
+            directory = output_dir
+            doc = open_documentation_document()
+            generated_at = datetime.now()
+
             # Criar cabeçalho
             section = doc.sections[0]
             header = section.header
@@ -588,151 +715,206 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                 # Adicionar a imagem na célula
                 paragraph = hdr_cells[0].add_paragraph()
                 run = paragraph.add_run()
-                run.add_picture(logo_to_use, width=Inches(1))  # Ajuste o tamanho conforme necessário
+                run.add_picture(logo_to_use, height=HEADER_LOGO_MAX_HEIGHT)
                 
 
-            # Inserir o título na célula da direita
-            hdr_cells[1].paragraphs[0].add_run(doc_i18n["title"]).bold = True
-            hdr_cells[1].paragraphs[0].alignment = 2  # Alinhar à direita (2 = RIGHT)
+            # Inserir o título na célula da direita (linha 1) + nome do modelo (linha 2)
+            hdr_title_p = hdr_cells[1].paragraphs[0]
+            hdr_title_p.text = ""
+            hdr_title_p.alignment = WD_PARAGRAPH_ALIGNMENT.RIGHT
+            hdr_title_p.paragraph_format.space_before = Pt(0)
+            hdr_title_p.paragraph_format.space_after = Pt(0)
+            ht_run = hdr_title_p.add_run(doc_i18n["title"])
+            ht_run.bold = True
+            ht_run.font.color.rgb = COLOR_HEADING
+            ht_run.font.size = Pt(10)
+
+            hdr_model_p = hdr_cells[1].add_paragraph()
+            hdr_model_p.alignment = WD_PARAGRAPH_ALIGNMENT.RIGHT
+            hdr_model_p.paragraph_format.space_before = Pt(0)
+            hdr_model_p.paragraph_format.space_after = Pt(0)
+            hm_run = hdr_model_p.add_run(dataset_name)
+            hm_run.bold = True
+            hm_run.font.color.rgb = COLOR_HEADING
+            hm_run.font.size = Pt(9)
 
             # Ajustar a largura das células para evitar sobreposição
             hdr_cells[0].width = Inches(2)  # Largura da célula da logo
             hdr_cells[1].width = Inches(6)  # Largura da célula do título
             
             
-            # Ajustar as margens do documento
-            sections = doc.sections
-            for section in sections:
-                section.top_margin = Cm(0)
-                section.bottom_margin = Cm(0)
-                section.left_margin = Cm(1)
-                section.right_margin = Cm(1)
-                
-                # Criar rodapé
-                footer = section.footer
-                footer_paragraph = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
-                
-                # Adicionar a data de geração do documento
-                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                footer_paragraph.text = f"Documento gerado em: {now}"
-                footer_paragraph.alignment = 2
-                footer_paragraph.style.font.size = Pt(6)
+            # Margens editoriais e rodapé com data + número da página
+            for sec in doc.sections:
+                set_section_margins(sec)
+                setup_footer_datetime_and_page(sec, doc_i18n, generated_at)
 
-            # Custom Style
-            style = doc.styles['Normal']
-            style.font.name = 'Segoe UI'
-            style.font.size = Pt(10)
-            style.paragraph_format.space_after = Pt(2)
-            
-            # Ajustar tamanho da fonte dos títulos manualmente
-            def set_heading_font_size(paragraph, font_size):
-                """Modifica o tamanho da fonte de um título."""
-                for run in paragraph.runs:
-                    run.font.size = Pt(font_size)
-                    
-            # Main Title
-            # doc.add_heading("Semantic Model Technical Documentation", level=1)
-            # titulo = doc.add_heading("Documentação Técnica do Modelo Semantico", level=1)
-            # set_heading_font_size(titulo, 16)  # Definir fonte 16 para o título principal
-            
-            # Criar a capa
-            titulo_capa = doc.add_paragraph()
-            titulo_capa.alignment = 1  # Centralizado
-            titulo_run = titulo_capa.add_run(f"\n\n\n\n\n\n{doc_i18n['title']}\n\n")
-            titulo_run.bold = True
-            titulo_run.font.size = Pt(22)
+            # Capa: primeira página da seção retrato fica sem cabeçalho nem rodapé
+            configure_cover_page_without_header(section)
 
-            # Buscar o nome do modelo para exibir abaixo do título
-            modelo_nome = dataset_name  # O nome do modelo é passado como parâmetro
+            modelo_nome = dataset_name
 
-            modelo_run = titulo_capa.add_run(f"{modelo_nome}")
-            modelo_run.font.size = Pt(16)
+            # Capa
+            add_cover_accent_paragraph(doc)
 
-            # Adicionar uma quebra de página após a capa
+            # Logo centralizada acima do título (se disponível) — capa de respeito.
+            if os.path.exists(logo_to_use):
+                cover_logo_p = doc.add_paragraph()
+                cover_logo_p.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+                cover_logo_p.paragraph_format.space_before = Pt(24)
+                cover_logo_p.paragraph_format.space_after = Pt(18)
+                cover_logo_run = cover_logo_p.add_run()
+                try:
+                    cover_logo_run.add_picture(logo_to_use, height=Cm(3.0))
+                except Exception as logo_err:
+                    print(f"Aviso: não foi possível inserir a logo na capa: {logo_err}")
+
+            sp = doc.add_paragraph()
+            sp.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+            sp.paragraph_format.space_before = Pt(12)
+            tr = sp.add_run(f"{doc_i18n['title']}\n")
+            tr.bold = True
+            tr.font.size = Pt(PT_COVER_TITLE)
+            tr.font.color.rgb = COLOR_HEADING
+
+            sub = doc.add_paragraph()
+            sub.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+            sr = sub.add_run(doc_i18n["cover_subtitle"])
+            sr.font.size = Pt(11)
+            sr.font.color.rgb = COLOR_TEXT
+
+            mp = doc.add_paragraph()
+            mp.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+            mp.paragraph_format.space_before = Pt(12)
+            mr = mp.add_run(modelo_nome)
+            mr.font.size = Pt(PT_COVER_MODEL)
+            mr.bold = True
+            mr.font.color.rgb = COLOR_HEADING
+
+            dp = doc.add_paragraph()
+            dp.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+            dp.paragraph_format.space_before = Pt(24)
+            dr = dp.add_run(
+                doc_i18n["cover_generated_on"].format(date=generated_at.strftime("%Y-%m-%d"))
+            )
+            dr.font.size = Pt(10)
+            dr.font.color.rgb = COLOR_TEXT
+
             doc.add_page_break()
-            
-            # Criar a se??o "Sobre esta Documenta??o"
+
+            # Criar a seção "Sobre esta Documentação" (formato compacto p/ caber em 1 página)
             doc.add_heading(doc_i18n["about_title"], level=1)
 
-            doc.add_paragraph(doc_i18n["about_intro"])
+            intro_p = doc.add_paragraph(doc_i18n["about_intro"])
+            intro_p.paragraph_format.space_after = Pt(6)
 
-            doc.add_heading(doc_i18n["overview_section_numbered"], level=2)
-            doc.add_paragraph(doc_i18n["overview_section_description"])
+            def _add_about_item(label: str, description: str, last: bool = False) -> None:
+                p = doc.add_paragraph()
+                pf = p.paragraph_format
+                pf.space_before = Pt(0)
+                pf.space_after = Pt(3)
+                pf.line_spacing_rule = WD_LINE_SPACING.MULTIPLE
+                pf.line_spacing = 1.05
+                pf.keep_with_next = not last
+                pf.alignment = WD_PARAGRAPH_ALIGNMENT.JUSTIFY
+                lead = p.add_run(f"{label} \u2014 ")
+                lead.bold = True
+                lead.font.size = Pt(10)
+                body_run = p.add_run(description)
+                body_run.font.size = Pt(10)
 
-            doc.add_heading(doc_i18n["diagram_section_numbered"], level=2)
-            doc.add_paragraph(doc_i18n["diagram_section_description"])
+            about_items = [
+                ("overview_section_numbered", "overview_section_description"),
+                ("diagram_section_numbered", "diagram_section_description"),
+                ("columns_section_numbered", "columns_section_description"),
+                ("measures_section_numbered", "measures_section_description"),
+                ("relationships_section_numbered", "relationships_section_description"),
+                ("partitions_section_numbered", "partitions_section_description"),
+                ("parameters_section_numbered", "parameters_section_description"),
+            ]
+            for idx, (label_key, desc_key) in enumerate(about_items):
+                _add_about_item(
+                    doc_i18n[label_key],
+                    doc_i18n[desc_key],
+                    last=(idx == len(about_items) - 1),
+                )
 
-            doc.add_heading(doc_i18n["columns_section_numbered"], level=2)
-            doc.add_paragraph(doc_i18n["columns_section_description"])
-
-            doc.add_heading(doc_i18n["measures_section_numbered"], level=2)
-            doc.add_paragraph(doc_i18n["measures_section_description"])
-
-            doc.add_heading(doc_i18n["relationships_section_numbered"], level=2)
-            doc.add_paragraph(doc_i18n["relationships_section_description"])
-
-            doc.add_heading(doc_i18n["partitions_section_numbered"], level=2)
-            doc.add_paragraph(doc_i18n["partitions_section_description"])
-
-            doc.add_heading(doc_i18n["parameters_section_numbered"], level=2)
-            doc.add_paragraph(doc_i18n["parameters_section_description"])
-            
-            
-            # Adicionar uma quebra de página após a explicação
-            doc.add_page_break()         
+            # Quebra de página após a explicação (Sobre cabe em uma única página)
+            doc.add_page_break()
             
             # Overview
-            subtitulo = doc.add_heading(doc_i18n["overview_title"], level=2)
-            set_heading_font_size(subtitulo, 14)  # Definir fonte 14
+            doc.add_heading(doc_i18n["overview_title"], level=2)
             doc.add_paragraph(doc_i18n["semantic_model_label"].format(dataset=dataset_name))
             doc.add_paragraph(doc_i18n["overview_summary"])
             
             # 🔹 Gerar a descrição via IA (ou apenas metadados)
+            ai_status = "skipped"
+            ai_failure_reason: str | None = None
             if use_ai:
+                ai_result: str = ""
+                ai_t0 = time.monotonic()
                 try:
                     from core import config_providers
                     from core import ai_providers
                     cfg_id = provider_config_id or config_providers.get_default_config_id()
                     config = config_providers.get_config_by_id(cfg_id) if cfg_id else None
                     if config:
-                        descricao_ia = ai_providers.generate(directory, config, extra_prompt, language=language)
+                        ai_result = ai_providers.generate(directory, config, extra_prompt, language=doc_lang, context_mode=ai_context_mode)
                     else:
-                        descricao_ia = gerar_descricao_ia(directory, language=language)
+                        ai_result = gerar_descricao_ia(directory, language=doc_lang)
                 except Exception as e:
-                    descricao_ia = get_error_message("ai_generation_error", language, error=e)
-                if descricao_ia.startswith("?"):
-                    descricao_ia = get_error_message("description_unavailable", language)
+                    ai_result = get_error_message("ai_generation_error", doc_lang, error=e)
+                ai_elapsed = max(0.0, time.monotonic() - ai_t0)
+                bucket = dataset_timings.setdefault(
+                    dataset_name,
+                    {"extraction_seconds": 0.0, "ai_seconds": 0.0, "doc_seconds": 0.0},
+                )
+                bucket["ai_seconds"] = bucket.get("ai_seconds", 0.0) + ai_elapsed
+
+                if _ai_text_failed(ai_result):
+                    ai_status = "failed"
+                    ai_failure_reason = (ai_result or "").strip() or get_error_message("description_unavailable", doc_lang)
+                    descricao_ia = get_error_message("metadata_only", doc_lang)
+                    print(f"[IA] Falha ao gerar descrição para {dataset_name}: {ai_failure_reason}. Usando relatório padrão (apenas metadados).")
+                else:
+                    ai_status = "ok"
+                    descricao_ia = ai_result
             else:
-                descricao_ia = get_error_message("metadata_only", language)
+                descricao_ia = get_error_message("metadata_only", doc_lang)
+
+            by_lang = dataset_ai_status.setdefault(dataset_name, {})
+            by_lang[doc_lang] = {
+                "ai_status": ai_status,
+                "ai_failure_reason": ai_failure_reason,
+            }
 
             # 🔹 Adicionar ao documento (como parágrafo separado)
             doc.add_paragraph(doc_i18n["ai_description_label"], style="Intense Quote")
             add_texto_formatado(doc, descricao_ia)
             # doc.add_paragraph(descricao_ia)            
             
-            # 🔹 Adiciona uma nova página para o diagrama
-            doc.add_page_break()
+            # Seção em paisagem: diagrama e tabelas (mais largura útil)
+            sec_land = doc.add_section(WD_SECTION_START.NEW_PAGE)
+            set_section_landscape(sec_land)
+            set_section_margins(sec_land)
+            setup_footer_datetime_and_page(sec_land, doc_i18n, generated_at)
+            link_section_header_to_previous(sec_land)
+
+            landscape_table_w = section_content_width_cm(sec_land) * TABLE_WIDTH_FRAC
+
             doc.add_heading(doc_i18n["diagram_title"], level=1)
 
-            # 🔹 Gera a imagem do diagrama
-            caminho_csv = os.path.join(directory, "relationships.csv")
-            pasta_documentacao = os.path.join(resultado_dir, "Documentacao")
-            imagem_diagrama = gerar_diagrama(
-                path_csv=caminho_csv,
-                nome_base=dataset_name,
-                pasta_documentacao=pasta_documentacao
-            )
+            imagem_diagrama = imagem_diagrama_path
 
-            # 🔹 Insere a imagem no documento com redimensionamento proporcional (máx 20x22 cm)
-            if os.path.exists(imagem_diagrama):
+            # 🔹 Insere a imagem respeitando a área útil da seção em paisagem
+            if imagem_diagrama and os.path.exists(imagem_diagrama):
                 img = Image.open(imagem_diagrama)
                 w_px, h_px = img.size
                 dpi = 96  # padrão comum
                 w_cm = w_px / dpi * 2.54
                 h_cm = h_px / dpi * 2.54
 
-                max_w = 20
-                max_h = 22
+                max_w = max(4.0, section_content_width_cm(sec_land) * 0.92)
+                max_h = max(4.0, section_content_height_cm(sec_land) * 0.68)
                 escala = min(max_w / w_cm, max_h / h_cm)
 
                 largura_final = w_cm * escala
@@ -742,7 +924,14 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                 paragrafo.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
                 run = paragrafo.add_run()
                 run.add_picture(imagem_diagrama, width=Cm(largura_final), height=Cm(altura_final))
-                        
+
+                cap = doc.add_paragraph()
+                cap.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+                cr = cap.add_run(doc_i18n["figure_diagram_caption"])
+                cr.font.size = Pt(9)
+                cr.font.italic = True
+                cr.font.color.rgb = COLOR_TEXT
+
             # Load csv files
             file_paths = {
                 "Calculation Groups": os.path.join(directory, "calculation_groups.csv"),
@@ -758,23 +947,6 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
             # Nan to ""
             for key in dataframes:
                 dataframes[key] = dataframes[key].fillna("")
-
-            # Apply style tables
-            def apply_table_style(table):
-                for i, row in enumerate(table.rows):
-                    for cell in row.cells:
-                        if cell.paragraphs:
-                            if i == 0:
-                                cell.paragraphs[0].runs[0].font.size = Pt(9)
-                                cell.paragraphs[0].runs[0].font.bold = True
-                                cell.paragraphs[0].runs[0].font.color.rgb = RGBColor(225, 225, 225)
-                            else:
-                                cell.paragraphs[0].runs[0].font.size = Pt(8)
-                            
-                        if i == 0:
-                            cell._element.get_or_add_tcPr().append(parse_xml(r'<w:shd {} w:fill="3E3E61"/>'.format(nsdecls('w'))))
-                        elif i % 2 == 0:
-                            cell._element.get_or_add_tcPr().append(parse_xml(r'<w:shd {} w:fill="F3F3F3"/>'.format(nsdecls('w'))))
 
             # Add sections
             sections = {
@@ -793,54 +965,35 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                 if key in dataframes:      
                     doc.add_page_break()  # Adiciona uma quebra de p?gina antes de cada se??o
                     titulo_formatado = doc_i18n["sections"].get(title, title)
-                    subtitulo = doc.add_heading(titulo_formatado, level=2)
-                    set_heading_font_size(subtitulo, 14)
+                    doc.add_heading(titulo_formatado, level=2)
                     table = doc.add_table(rows=1, cols=len(headers))
                     table.autofit = False
                     # Set column widths
                     
                     if key == "Partitions":
-                        col_widths = [Cm(6), Cm(2), Cm(12)]  # Ajuste conforme necessário
+                        col_widths = scale_col_widths([6, 2, 12], landscape_table_w)
                         for i, column in enumerate(table.columns):
                             column.width = col_widths[i]
-                        # table.columns[0].width = Cm(1)  # Table
-                        # table.columns[1].width = Cm(1)  # Type
-                        # table.columns[2].width = Cm(48)  # Query
 
                     elif key == "Relationships":
-                        col_widths = [Cm(15), Cm(2), Cm(3)]  # Ajuste conforme necessário
+                        col_widths = scale_col_widths([15, 2, 3], landscape_table_w)
                         for i, column in enumerate(table.columns):
                             column.width = col_widths[i]
-                        # table.columns[0].width = Cm(24)  # Relationship
-                        # table.columns[1].width = Cm(1)  # isActive
-                        # table.columns[2].width = Cm(1)  # isBidirectional
 
                     elif key == "Measures":
-                        col_widths = [Cm(3), Cm(11), Cm(3), Cm(3)]  # Ajuste conforme necessário
+                        col_widths = scale_col_widths([3, 11, 3, 3], landscape_table_w)
                         for i, column in enumerate(table.columns):
                             column.width = col_widths[i]
-                        # table.columns[0].width = Cm(2)  # Name
-                        # table.columns[1].width = Cm(36)  # Expression
-                        # table.columns[2].width = Cm(36)  # Description
-                        # table.columns[3].width = Cm(2)  # Format
 
                     elif key == "Calculation Groups":
-                        col_widths = [Cm(2), Cm(2), Cm(13), Cm(1), Cm(2)]  # Ajuste conforme necessário
+                        col_widths = scale_col_widths([2, 2, 13, 1, 2], landscape_table_w)
                         for i, column in enumerate(table.columns):
                             column.width = col_widths[i]
-                        # table.columns[0].width = Cm(2)  # Group
-                        # table.columns[1].width = Cm(2)  # Item
-                        # table.columns[2].width = Cm(36)  # Expression
-                        # table.columns[3].width = Cm(1)  # Ordinal
-                        # table.columns[4].width = Cm(2)  # Format
 
                     elif key == "Parameters":
-                        col_widths = [Cm(3), Cm(6), Cm(11)]  # Ajuste conforme necessário
+                        col_widths = scale_col_widths([3, 6, 11], landscape_table_w)
                         for i, column in enumerate(table.columns):
                             column.width = col_widths[i]
-                        # table.columns[0].width = Cm(1)  # Name
-                        # table.columns[1].width = Cm(3)  # Description
-                        # table.columns[2].width = Cm(36)  # Expression
                         
                     if key == "Columns":
                         # Agrupar as colunas por tabela
@@ -850,23 +1003,23 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                             if not (table.startswith("DateTableTemplate") or table.startswith("LocalDateTable"))
                         ] # Obtém os nomes das tabelas únicas
 
+                        table_label = doc_i18n["headers"].get("Table", "Tabela")
                         for table_name in tables:
-                            titulo_tabela = doc.add_heading(table_name, level=3)  # Subtítulo para cada tabela
-                            set_heading_font_size(titulo_tabela, 12)  # Definir fonte 11
+                            doc.add_heading(f"{table_label}: {table_name}", level=3)
                             
                             # Obter a descrição da tabela antes de criar a tabela
                             table_description = df_columns[df_columns["tableName"] == table_name]["tableDescription"].iloc[0] if "tableDescription" in df_columns.columns else ""
                             
                             # Adiciona a linha de descri??o antes da tabela
                             descricao_paragrafo = doc.add_paragraph()
+                            descricao_paragrafo.paragraph_format.alignment = WD_PARAGRAPH_ALIGNMENT.JUSTIFY
                             descricao_paragrafo.add_run(doc_i18n["table_description_label"]).bold = True # Adiciona negrito
                             descricao_paragrafo.add_run(table_description)  # Concatenar a descri??o
                                 
                             table = doc.add_table(rows=1, cols=len(headers) - 2)  # Criar tabela sem a coluna "tableName" e "tableDescription"
                             table.autofit = False
                             
-                            # Ajustar largura das colunas de forma padronizada
-                            col_widths = [Cm(6), Cm(3), Cm(3), Cm(8)]  # Ajuste conforme necess?rio
+                            col_widths = scale_col_widths([6, 3, 3, 8], landscape_table_w)
                             for i, column in enumerate(table.columns):
                                 column.width = col_widths[i]
                             
@@ -909,39 +1062,153 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                         apply_table_style(table)       
             
             # Ensure the directory exists
-            dir_path = os.path.join(resultado_dir, "Documentacao")
+            dir_path = os.path.join(dataset_result_dir, "Documentacao")
             os.makedirs(dir_path, exist_ok=True)  # Cria a pasta de documentação
             
-            file_path = f"{dir_path}/{dataset_name}.docx"
+            file_path = f"{dir_path}/{dataset_name}.{doc_lang}.docx"
             doc.save(file_path)
             print(f"File {file_path} saved.")
 
         required_csv = "relationships.csv"
         for pbix_file_name in pbix_files_names:
-            directory = os.path.join(resultado_dir, "Arquivos", pbix_file_name)
+            dataset_result_dir = output_plan["datasets"].get(pbix_file_name, resultado_dir)
+            directory = os.path.join(dataset_result_dir, "Arquivos", pbix_file_name)
             if not os.path.exists(os.path.join(directory, required_csv)):
                 print(f"Pulando documentação para {pbix_file_name}: extração não foi concluída (falta {required_csv}).")
                 continue
+            doc_t0 = time.monotonic()
+            ai_before = (dataset_timings.get(pbix_file_name) or {}).get("ai_seconds", 0.0)
+            try:
+                save_measure_graph(pbix_file_name, directory)
+            except Exception as e:
+                print(f"Aviso: não foi possível gerar o grafo de medidas para {pbix_file_name}: {e}")
+            caminho_csv = os.path.join(directory, "relationships.csv")
+            pasta_documentacao = os.path.join(dataset_result_dir, "Documentacao")
+            os.makedirs(pasta_documentacao, exist_ok=True)
+            imagem_diagrama_path = gerar_diagrama(
+                path_csv=caminho_csv,
+                nome_base=pbix_file_name,
+                pasta_documentacao=pasta_documentacao,
+            )
             print(f"Processing report {pbix_file_name}")
-            create_semantic_model_doc(dataset_name=pbix_file_name)
+            for doc_lang in documentation_languages:
+                create_semantic_model_doc(
+                    dataset_name=pbix_file_name,
+                    doc_lang=doc_lang,
+                    imagem_diagrama_path=imagem_diagrama_path,
+                )
+            doc_elapsed_total = max(0.0, time.monotonic() - doc_t0)
+            ai_during = (dataset_timings.get(pbix_file_name) or {}).get("ai_seconds", 0.0) - ai_before
+            doc_only = max(0.0, doc_elapsed_total - max(0.0, ai_during))
+            bucket = dataset_timings.setdefault(
+                pbix_file_name,
+                {"extraction_seconds": 0.0, "ai_seconds": 0.0, "doc_seconds": 0.0},
+            )
+            bucket["doc_seconds"] = bucket.get("doc_seconds", 0.0) + doc_only
 
         print("All docx files were generated!")
 
     # Exec
-    pbix_files_names = [os.path.splitext(f)[0] for f in os.listdir(pbix_folder) if f.endswith('.pbix')]
-    get_info_pro_datasets(cmd, dax_query, ssas_dll, pbi_desktop)
+    if selected_engine == EXTRACTION_ENGINE_PBIXRAY:
+        PbixrayExtractionEngine().extract(
+            pbix_folder,
+            resultado_dir,
+            language=fallback_lang,
+            result_dirs_by_dataset=output_plan["datasets"],
+            dataset_timings=dataset_timings,
+        )
+    else:
+        get_info_pro_datasets(cmd, dax_query, ssas_dll, pbi_desktop)
     create_documentation()
 
+    # Calcula duration_seconds = extraction + ai + doc por dataset
+    for dataset_name in pbix_files_names:
+        bucket = dataset_timings.setdefault(
+            dataset_name,
+            {"extraction_seconds": 0.0, "ai_seconds": 0.0, "doc_seconds": 0.0},
+        )
+        bucket["duration_seconds"] = (
+            bucket.get("extraction_seconds", 0.0)
+            + bucket.get("ai_seconds", 0.0)
+            + bucket.get("doc_seconds", 0.0)
+        )
+    run_duration_seconds = max(0.0, time.monotonic() - run_started_monotonic)
+
+    def _rollup_ai_statuses(status_values: list[str]) -> str:
+        if not use_ai:
+            return "skipped"
+        statuses = set(status_values)
+        if statuses == {"ok"}:
+            return "ok"
+        if "ok" in statuses and "failed" in statuses:
+            return "partial"
+        if statuses == {"failed"}:
+            return "failed"
+        if "ok" in statuses:
+            return "ok"
+        if "failed" in statuses:
+            return "failed"
+        return "skipped"
+
+    default_lang_ai = {"ai_status": "skipped", "ai_failure_reason": None}
+    ai_summary: dict = {}
+    for name in pbix_files_names:
+        raw_by_lang = dataset_ai_status.get(name) or {}
+        lang_map = {
+            lg: dict(raw_by_lang.get(lg) or default_lang_ai)
+            for lg in documentation_languages
+        }
+        ai_summary[name] = {"languages": lang_map}
+
+    all_lang_statuses: list[str] = []
+    for name in pbix_files_names:
+        for lg in documentation_languages:
+            all_lang_statuses.append(ai_summary[name]["languages"][lg].get("ai_status", "skipped"))
+    aggregate_ai_status = _rollup_ai_statuses(all_lang_statuses)
+
+    # Arredondar timings para 3 casas para serializar de forma estável
+    rounded_timings = {
+        name: {key: round(float(value), 3) for key, value in (timings or {}).items()}
+        for name, timings in dataset_timings.items()
+    }
+
     # Salvar metadados da execução (para envio à versão / auditoria)
-    resultado_dir = os.path.join(pasta_pbix, "Resultado")
     metadata = {
         "timestamp": datetime.now().isoformat(),
         "use_ai": use_ai,
         "provider_config_id": provider_config_id,
         "datasets": list(pbix_files_names),
+        "root_result_path": resultado_dir,
+        "dataset_result_paths": output_plan["dataset_result_paths"],
+        "extraction_engine": selected_engine,
         "documentation_path": os.path.join(resultado_dir, "Documentacao"),
         "arquivos_path": os.path.join(resultado_dir, "Arquivos"),
+        "documentation_languages": list(documentation_languages),
+        "ai_status": aggregate_ai_status,
+        "ai_status_by_dataset": ai_summary,
+        "dataset_timings": rounded_timings,
+        "run_duration_seconds": round(run_duration_seconds, 3),
     }
     meta_path = os.path.join(resultado_dir, "metadata_run.json")
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2, ensure_ascii=False)
+    for dataset_name, dataset_result_dir in output_plan["datasets"].items():
+        if dataset_result_dir == resultado_dir:
+            continue
+        dataset_meta = dict(metadata)
+        dataset_meta["datasets"] = [dataset_name]
+        dataset_meta["documentation_path"] = os.path.join(dataset_result_dir, "Documentacao")
+        dataset_meta["arquivos_path"] = os.path.join(dataset_result_dir, "Arquivos")
+        per_entry = ai_summary.get(dataset_name) or {"languages": {}}
+        per_flat = [
+            (per_entry.get("languages") or {}).get(lg, default_lang_ai).get("ai_status", "skipped")
+            for lg in documentation_languages
+        ]
+        dataset_meta["ai_status"] = _rollup_ai_statuses(per_flat)
+        dataset_meta["ai_status_by_dataset"] = {dataset_name: per_entry}
+        per_timings = rounded_timings.get(dataset_name)
+        if per_timings is not None:
+            dataset_meta["dataset_timings"] = {dataset_name: per_timings}
+        with open(os.path.join(dataset_result_dir, "metadata_run.json"), "w", encoding="utf-8") as f:
+            json.dump(dataset_meta, f, indent=2, ensure_ascii=False)
+    return metadata

@@ -1,16 +1,22 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Page, Button, Select, Textarea, Checkbox, StatusMessage } from "../components/ui";
 import { API, apiFetch } from "../api-base";
 import { canChooseFolder, canOpenFolder, chooseFolder, openFolder, setProcessingMode } from "../desktop-api";
-import { useI18n } from "../i18n";
+import { LANGUAGE_FLAGS, LANGUAGE_LABELS, LANGUAGE_OPTIONS, type Language, useI18n } from "../i18n";
+import { defaultDocumentationLanguageFlags, mapLocaleToAppLanguage } from "../lib/system-language";
+import { formatDurationSeconds } from "../lib/format-duration";
 import styles from "./Generate.module.css";
 
-interface DependencyItem {
-  name: string;
-  path: string;
-  found: boolean;
-  url: string;
+interface RunSummary {
+  runDurationSeconds: number | null;
+  datasets: Array<{
+    name: string;
+    durationSeconds: number | null;
+    extractionSeconds: number | null;
+    aiSeconds: number | null;
+    docSeconds: number | null;
+  }>;
 }
 
 function FlowArrow() {
@@ -26,6 +32,7 @@ interface ProviderItem {
   name: string;
   provider_type: string;
   is_default: boolean;
+  enabled?: boolean;
 }
 
 export function Generate() {
@@ -33,14 +40,18 @@ export function Generate() {
   const copy = {
     "pt-BR": {
       title: "Gerar Doc",
-      subtitle: "Selecione a pasta com arquivos .pbix para gerar a documentação técnica do modelo. É possível gerar metadados e diagrama sem IA; para incluir descrição gerada por IA, configure um provedor em Provedores de IA e marque a opção abaixo.",
+      subtitle: "Selecione a pasta com arquivos .pbix para gerar a documentação técnica. É possível gerar metadados e diagrama sem IA; para incluir descrição gerada por IA, configure um provedor em Provedores de IA e marque a opção abaixo.",
       step1: "Selecione a pasta",
-      step2: "Escolha IA (opcional)",
-      step3: "Documento pronto",
+      step2: "Idiomas da documentação",
+      step3: "Descrição com IA (opcional)",
+      step4: "Documento pronto na pasta",
       folderLabel: "Pasta com arquivos PBIX",
       folderPlaceholder: "Caminho da pasta ou use o botão para selecionar",
       chooseFolder: "Escolher pasta",
-      folderHelp: 'No aplicativo instalado, use "Escolher pasta" para abrir o seletor do Windows.',
+      aiContextLabel: "Contexto enviado para IA",
+      aiContextHelp: "Amostra economiza tokens e já inclui tabelas, colunas, medidas, relacionamentos, fontes e parâmetros. Completo envia todos os metadados extraídos e pode aumentar custo e tempo.",
+      aiContextSample: "Amostra (economiza tokens)",
+      aiContextFull: "Completo (mais embasamento)",
       useAi: "Incluir descrição gerada por IA (Overview)",
       useAiHelp: "Desmarque para gerar apenas metadados (tabelas, diagrama), sem usar IA. Para usar IA é obrigatório ter pelo menos um provedor configurado em Provedores de IA.",
       providerLabel: "Provedor de IA",
@@ -53,28 +64,39 @@ export function Generate() {
       run: "Gerar relatório",
       generatedAt: "Documentação gerada em:",
       openFolder: "Abrir pasta",
+      viewAnalysis: "Ver grafo",
+      summaryHeading: "Resumo de tempo",
+      summaryConcluded: "Concluído em",
+      summaryByDashboard: "Tempo por dashboard",
+      summaryNoTimings: "Sem dados de tempo para esta execução.",
+      phaseExtraction: "extração",
+      phaseAi: "IA",
+      phaseDoc: "doc",
+      docLanguagesLegend: "Idiomas da documentação Word",
+      docLanguagesHelp:
+        "Por padrão, só o idioma alinhado ao sistema fica marcado. Marque outros para gerar um .docx adicional por idioma (uma chamada de IA por idioma, se a IA estiver ativa).",
       errors: {
+        docLanguagesMin: "Marque pelo menos um idioma de documentação.",
         folder: "Selecione uma pasta que contenha arquivos .pbix",
         providerRequired: "Para usar IA é obrigatório configurar um provedor em Provedores de IA.",
         providerSelect: "Selecione um provedor de IA ou desmarque a opção de usar IA.",
         status: "Falha ao obter status",
       },
-      configAlertTitle: "Configuração incompleta",
-      configAlertBody:
-        "Para gerar a documentação, estes componentes precisam estar acessíveis. Ajuste os caminhos em Configurações (ou instale o software indicado).",
-      openConfig: "Abrir Configurações",
-      runBlockedByDeps: "Corrija a configuração nas dependências antes de gerar.",
     },
     en: {
       title: "Generate Doc",
       subtitle: "Select the folder containing .pbix files to generate the model technical documentation. You can generate metadata and diagram without AI; to include an AI-generated description, configure a provider in AI Providers and enable the option below.",
       step1: "Select folder",
-      step2: "Choose AI (optional)",
-      step3: "Document ready",
+      step2: "Documentation languages",
+      step3: "AI description (optional)",
+      step4: "Document ready in folder",
       folderLabel: "Folder with PBIX files",
       folderPlaceholder: "Folder path or use the button to select it",
       chooseFolder: "Choose folder",
-      folderHelp: 'In the installed app, use "Choose folder" to open the Windows folder picker.',
+      aiContextLabel: "Context sent to AI",
+      aiContextHelp: "Sample saves tokens and includes tables, columns, measures, relationships, sources, and parameters. Full sends all extracted metadata and can increase cost and time.",
+      aiContextSample: "Sample (saves tokens)",
+      aiContextFull: "Full (more context)",
       useAi: "Include AI-generated description (Overview)",
       useAiHelp: "Disable this to generate metadata only (tables, diagram), without AI. To use AI you must configure at least one provider in AI Providers.",
       providerLabel: "AI provider",
@@ -87,28 +109,39 @@ export function Generate() {
       run: "Generate report",
       generatedAt: "Documentation generated at:",
       openFolder: "Open folder",
+      viewAnalysis: "View graph",
+      summaryHeading: "Time summary",
+      summaryConcluded: "Completed in",
+      summaryByDashboard: "Time per dashboard",
+      summaryNoTimings: "No timing data for this run.",
+      phaseExtraction: "extraction",
+      phaseAi: "AI",
+      phaseDoc: "doc",
+      docLanguagesLegend: "Word documentation languages",
+      docLanguagesHelp:
+        "Only the locale matched to your system is selected by default. Add more languages to generate an extra .docx each (one AI call per language when AI is enabled).",
       errors: {
+        docLanguagesMin: "Select at least one documentation language.",
         folder: "Select a folder containing .pbix files",
         providerRequired: "To use AI you must configure a provider in AI Providers.",
         providerSelect: "Select an AI provider or disable the AI option.",
         status: "Failed to fetch status",
       },
-      configAlertTitle: "Incomplete configuration",
-      configAlertBody:
-        "To generate documentation, the following must be available. Fix the paths in Settings (or install the linked software).",
-      openConfig: "Open Settings",
-      runBlockedByDeps: "Fix dependency configuration in Settings before generating.",
     },
     es: {
       title: "Generar Doc",
       subtitle: "Selecciona la carpeta con archivos .pbix para generar la documentación técnica del modelo. Es posible generar metadatos y diagrama sin IA; para incluir una descripción generada por IA, configura un proveedor en Proveedores de IA y activa la opción abajo.",
       step1: "Selecciona la carpeta",
-      step2: "Elige IA (opcional)",
-      step3: "Documento listo",
+      step2: "Idiomas de la documentación",
+      step3: "Descripción con IA (opcional)",
+      step4: "Documento listo en la carpeta",
       folderLabel: "Carpeta con archivos PBIX",
       folderPlaceholder: "Ruta de la carpeta o usa el botón para seleccionarla",
       chooseFolder: "Elegir carpeta",
-      folderHelp: 'En la aplicación instalada, usa "Elegir carpeta" para abrir el selector de carpetas de Windows.',
+      aiContextLabel: "Contexto enviado a la IA",
+      aiContextHelp: "Muestra ahorra tokens e incluye tablas, columnas, medidas, relaciones, fuentes y parámetros. Completo envía todos los metadatos extraídos y puede aumentar costo y tiempo.",
+      aiContextSample: "Muestra (ahorra tokens)",
+      aiContextFull: "Completo (más contexto)",
       useAi: "Incluir descripción generada por IA (Resumen)",
       useAiHelp: "Desactiva esta opción para generar solo metadatos (tablas, diagrama), sin IA. Para usar IA debes configurar al menos un proveedor en Proveedores de IA.",
       providerLabel: "Proveedor de IA",
@@ -121,58 +154,49 @@ export function Generate() {
       run: "Generar informe",
       generatedAt: "Documentación generada en:",
       openFolder: "Abrir carpeta",
+      viewAnalysis: "Ver grafo",
+      summaryHeading: "Resumen de tiempo",
+      summaryConcluded: "Concluido en",
+      summaryByDashboard: "Tiempo por dashboard",
+      summaryNoTimings: "Sin datos de tiempo para esta ejecución.",
+      phaseExtraction: "extracción",
+      phaseAi: "IA",
+      phaseDoc: "doc",
+      docLanguagesLegend: "Idiomas de la documentación Word",
+      docLanguagesHelp:
+        "Por defecto solo queda marcado el idioma alineado al sistema. Marca otros para generar un .docx adicional por idioma (una llamada a la IA por idioma si la IA está activa).",
       errors: {
+        docLanguagesMin: "Selecciona al menos un idioma para la documentación.",
         folder: "Selecciona una carpeta que contenga archivos .pbix",
         providerRequired: "Para usar IA es obligatorio configurar un proveedor en Proveedores de IA.",
         providerSelect: "Selecciona un proveedor de IA o desactiva la opción de usar IA.",
         status: "No se pudo obtener el estado",
       },
-      configAlertTitle: "Configuración incompleta",
-      configAlertBody:
-        "Para generar la documentación, estos componentes deben estar accesibles. Ajusta las rutas en Configuración (o instala el software indicado).",
-      openConfig: "Abrir Configuración",
-      runBlockedByDeps: "Corrige la configuración de dependencias antes de generar.",
     },
   }[language];
 
   const navigate = useNavigate();
   const [folder, setFolder] = useState("");
+  const [aiContextMode, setAiContextMode] = useState("sample");
   const [useAi, setUseAi] = useState(true);
   const [providers, setProviders] = useState<ProviderItem[]>([]);
   const [selectedProviderId, setSelectedProviderId] = useState<string>("");
   const [extraPrompt, setExtraPrompt] = useState("");
+  const [documentationLangChecked, setDocumentationLangChecked] = useState<Record<Language, boolean>>(() =>
+    defaultDocumentationLanguageFlags(
+      mapLocaleToAppLanguage(typeof navigator !== "undefined" ? navigator.language : "en"),
+    ),
+  );
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [status, setStatus] = useState<{ running: boolean; message?: string; error?: string; result_path?: string } | null>(null);
+  const [status, setStatus] = useState<{ running: boolean; message?: string; error?: string; result_path?: string; job_id?: string } | null>(null);
+  const [runSummary, setRunSummary] = useState<RunSummary | null>(null);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const [dependencyIssues, setDependencyIssues] = useState<DependencyItem[]>([]);
-
-  const refreshDependencyIssues = useCallback(() => {
-    apiFetch(`${API}/dependencies`)
-      .then((r) => r.json())
-      .then((data) => {
-        const list: DependencyItem[] = data.dependencies || [];
-        setDependencyIssues(list.filter((d) => !d.found));
-      })
-      .catch(() => setDependencyIssues([]));
-  }, []);
-
-  useEffect(() => {
-    refreshDependencyIssues();
-  }, [refreshDependencyIssues]);
-
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refreshDependencyIssues();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [refreshDependencyIssues]);
 
   useEffect(() => {
     apiFetch(`${API}/providers`)
       .then((r) => r.json())
       .then((data) => {
-        const list = data.providers || [];
+        const list = (data.providers || []).filter((provider: ProviderItem) => provider.enabled !== false);
         setProviders(list);
         const def = list.find((p: ProviderItem) => p.is_default);
         if (def) setSelectedProviderId(def.id);
@@ -188,6 +212,69 @@ export function Generate() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      if (!window.electronAPI?.getAppInfo) return;
+      try {
+        const info = await window.electronAPI.getAppInfo();
+        const preferred = mapLocaleToAppLanguage(info.locale);
+        if (!cancelled) setDocumentationLangChecked(defaultDocumentationLanguageFlags(preferred));
+      } catch {
+        /* noop */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const toggleDocumentationLang = useCallback((lang: Language, checked: boolean) => {
+    setDocumentationLangChecked((prev) => {
+      if (!checked && prev[lang]) {
+        const n = LANGUAGE_OPTIONS.reduce((acc, l) => acc + (prev[l] ? 1 : 0), 0);
+        if (n <= 1) return prev;
+      }
+      return { ...prev, [lang]: checked };
+    });
+  }, []);
+
+  const selectedDocumentationLanguages = useMemo(
+    () => LANGUAGE_OPTIONS.filter((l) => documentationLangChecked[l]),
+    [documentationLangChecked],
+  );
+
+  useEffect(() => {
+    if (!status?.result_path || status.running) return;
+    let cancelled = false;
+    apiFetch(`${API}/metrics`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const recent = Array.isArray(data.recentRuns) ? data.recentRuns : [];
+        const target = status.job_id
+          ? recent.find((run: { runId?: string }) => run.runId === status.job_id)
+          : recent[0];
+        if (!target) return;
+        setRunSummary({
+          runDurationSeconds: typeof target.runDurationSeconds === "number" ? target.runDurationSeconds : null,
+          datasets: Array.isArray(target.datasets)
+            ? target.datasets.map((dataset: any) => ({
+                name: dataset.name ?? "",
+                durationSeconds: typeof dataset.durationSeconds === "number" ? dataset.durationSeconds : null,
+                extractionSeconds: typeof dataset.extractionSeconds === "number" ? dataset.extractionSeconds : null,
+                aiSeconds: typeof dataset.aiSeconds === "number" ? dataset.aiSeconds : null,
+                docSeconds: typeof dataset.docSeconds === "number" ? dataset.docSeconds : null,
+              }))
+            : [],
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [status?.result_path, status?.running, status?.job_id]);
 
   const onChooseFolder = useCallback(async () => {
     const path = await chooseFolder();
@@ -211,7 +298,9 @@ export function Generate() {
     if (!folder.trim()) return setFieldError(copy.errors.folder);
     if (useAi && providers.length === 0) return setFieldError(copy.errors.providerRequired);
     if (useAi && !selectedProviderId && providers.length > 0) return setFieldError(copy.errors.providerSelect);
+    if (selectedDocumentationLanguages.length === 0) return setFieldError(copy.errors.docLanguagesMin);
     setStatus({ running: true, message: copy.processing });
+    setRunSummary(null);
     setProcessingMode(true);
     try {
       const res = await apiFetch(`${API}/process`, {
@@ -222,6 +311,9 @@ export function Generate() {
           use_ai: useAi,
           provider_config_id: selectedProviderId || null,
           extra_prompt: extraPrompt.trim() || null,
+          extraction_engine: "pbixray",
+          ai_context_mode: aiContextMode,
+          documentation_languages: selectedDocumentationLanguages,
         }),
       });
       if (!res.ok) {
@@ -242,7 +334,17 @@ export function Generate() {
       setStatus({ running: false, error: String(e) });
       setProcessingMode(false);
     }
-  }, [folder, useAi, providers.length, selectedProviderId, extraPrompt, copy, fetchStatus]);
+  }, [
+    folder,
+    useAi,
+    providers.length,
+    selectedProviderId,
+    extraPrompt,
+    aiContextMode,
+    selectedDocumentationLanguages,
+    copy,
+    fetchStatus,
+  ]);
 
   const providerOptions = [
     { value: "", label: copy.providerDefault },
@@ -251,82 +353,78 @@ export function Generate() {
       label: `${provider.name}${provider.is_default ? copy.providerSuffix : ""}`,
     })),
   ];
+  const aiContextOptions = [
+    { value: "sample", label: copy.aiContextSample },
+    { value: "full", label: copy.aiContextFull },
+  ];
 
   return (
     <Page title={copy.title} subtitle={copy.subtitle}>
-      {dependencyIssues.length > 0 && (
-        <div className={styles.configAlert} role="alert" aria-live="polite">
-          <div className={styles.configAlertHeader}>
-            <span className={styles.configAlertIcon} aria-hidden>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-              </svg>
-            </span>
-            <div>
-              <p className={styles.configAlertTitle}>{copy.configAlertTitle}</p>
-              <p className={styles.configAlertIntro}>{copy.configAlertBody}</p>
-            </div>
-          </div>
-          <ul className={styles.configAlertList}>
-            {dependencyIssues.map((dep) => (
-              <li key={dep.name}>
-                <strong>{dep.name}</strong>
-                {dep.path ? (
-                  <span className={styles.configAlertPath} title={dep.path}>
-                    {" "}
-                    — {dep.path.length > 80 ? `${dep.path.slice(0, 77)}…` : dep.path}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          <div className={styles.configAlertActions}>
-            <Button type="button" variant="secondary" onClick={() => navigate("/config")}>
-              {copy.openConfig}
-            </Button>
-          </div>
-        </div>
-      )}
-
       <div className={styles.flowStrip} role="presentation">
         <span className={styles.flowStep}><span className={styles.flowStepNum}>1</span>{copy.step1}</span>
         <FlowArrow />
         <span className={styles.flowStep}><span className={styles.flowStepNum}>2</span>{copy.step2}</span>
         <FlowArrow />
         <span className={styles.flowStep}><span className={styles.flowStepNum}>3</span>{copy.step3}</span>
+        <FlowArrow />
+        <span className={styles.flowStep}><span className={styles.flowStepNum}>4</span>{copy.step4}</span>
       </div>
 
       <div className={styles.field}>
         <label htmlFor="folder" className={styles.label}>{copy.folderLabel}</label>
         <div className={styles.folderRow}>
-          <input id="folder" type="text" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder={copy.folderPlaceholder} readOnly={canChooseFolder()} aria-describedby="folder-help" className={styles.folderInput} />
+          <input id="folder" type="text" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder={copy.folderPlaceholder} readOnly={canChooseFolder()} className={styles.folderInput} />
           <Button variant="secondary" onClick={onChooseFolder}>{copy.chooseFolder}</Button>
         </div>
-        <span id="folder-help" className={styles.help}>{copy.folderHelp}</span>
       </div>
 
-      <Checkbox id="use-ai" label={copy.useAi} help={copy.useAiHelp} checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
+      <section className={styles.docLangSection} aria-labelledby="doc-langs-heading">
+        <h3 id="doc-langs-heading" className={styles.docLangLegend}>
+          {copy.docLanguagesLegend}
+        </h3>
+        <p className={styles.docLangHelp}>{copy.docLanguagesHelp}</p>
+        <ul className={styles.docLangList} role="list">
+          {LANGUAGE_OPTIONS.map((lang) => (
+            <li key={lang} className={styles.docLangListItem}>
+              <Checkbox
+                id={`doc-lang-${lang}`}
+                label={`${LANGUAGE_FLAGS[lang]} ${LANGUAGE_LABELS[lang]}`}
+                checked={documentationLangChecked[lang]}
+                onChange={(e) => toggleDocumentationLang(lang, e.target.checked)}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      {useAi && (
-        <>
-          {providers.length === 0 ? (
-            <StatusMessage variant="error" role="alert"><p>{copy.noProviders}</p></StatusMessage>
-          ) : (
-            <Select id="provider" label={copy.providerLabel} options={providerOptions} value={selectedProviderId} onChange={(e) => setSelectedProviderId(e.target.value)} className={styles.providerSelect} />
-          )}
-          <Textarea id="extra-prompt" label={copy.extraPromptLabel} placeholder={copy.extraPromptPlaceholder} rows={3} value={extraPrompt} onChange={(e) => setExtraPrompt(e.target.value)} />
-        </>
-      )}
+      <div className={styles.aiSection}>
+        <Checkbox id="use-ai" label={copy.useAi} help={copy.useAiHelp} checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
+
+        {useAi && (
+          <>
+            {providers.length === 0 ? (
+              <StatusMessage variant="error" role="alert"><p>{copy.noProviders}</p></StatusMessage>
+            ) : (
+              <div className={styles.aiSelectsRow}>
+                <div className={styles.aiSelectCell}>
+                  <Select id="provider" label={copy.providerLabel} options={providerOptions} value={selectedProviderId} onChange={(e) => setSelectedProviderId(e.target.value)} />
+                </div>
+                <div className={styles.aiSelectCell}>
+                  <Select id="ai-context-mode" label={copy.aiContextLabel} help={copy.aiContextHelp} options={aiContextOptions} value={aiContextMode} onChange={(e) => setAiContextMode(e.target.value)} />
+                </div>
+              </div>
+            )}
+            <Textarea id="extra-prompt" label={copy.extraPromptLabel} placeholder={copy.extraPromptPlaceholder} rows={3} value={extraPrompt} onChange={(e) => setExtraPrompt(e.target.value)} />
+          </>
+        )}
+      </div>
 
       <div className={styles.actions}>
         <Button
           onClick={startProcess}
-          title={dependencyIssues.length > 0 ? copy.runBlockedByDeps : undefined}
           disabled={
             !!status?.running ||
-            dependencyIssues.length > 0 ||
+            selectedDocumentationLanguages.length === 0 ||
             (useAi && providers.length === 0) ||
             (useAi && providers.length > 0 && !selectedProviderId)
           }
@@ -352,9 +450,55 @@ export function Generate() {
                   </button>
                 </>
               )}
+              {" "}
+              <button type="button" className={styles.openFolderBtn} onClick={() => navigate("/analysis")}>
+                {copy.viewAnalysis}
+              </button>
             </p>
           )}
         </StatusMessage>
+      )}
+
+      {status?.result_path && !status.running && (
+        <section className={styles.timingSummary} aria-live="polite">
+          <h3 className={styles.timingSummaryHeading}>{copy.summaryHeading}</h3>
+          {runSummary ? (
+            <>
+              <p className={styles.timingSummaryTotal}>
+                {copy.summaryConcluded}{" "}
+                <strong>{formatDurationSeconds(runSummary.runDurationSeconds)}</strong>
+              </p>
+              {runSummary.datasets.length > 0 && (
+                <>
+                  <p className={styles.timingSummarySection}>{copy.summaryByDashboard}</p>
+                  <ul className={styles.timingSummaryList}>
+                    {runSummary.datasets.map((dataset) => (
+                      <li key={dataset.name} className={styles.timingSummaryItem}>
+                        <span className={styles.timingSummaryName}>{dataset.name}</span>
+                        <span className={styles.timingSummaryTotalPill}>
+                          {formatDurationSeconds(dataset.durationSeconds)}
+                        </span>
+                        <span className={styles.timingSummaryPhases}>
+                          <span className={styles.timingPhase}>
+                            {copy.phaseExtraction}: <strong>{formatDurationSeconds(dataset.extractionSeconds)}</strong>
+                          </span>
+                          <span className={styles.timingPhase}>
+                            {copy.phaseAi}: <strong>{formatDurationSeconds(dataset.aiSeconds)}</strong>
+                          </span>
+                          <span className={styles.timingPhase}>
+                            {copy.phaseDoc}: <strong>{formatDurationSeconds(dataset.docSeconds)}</strong>
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          ) : (
+            <p className={styles.timingSummaryEmpty}>{copy.summaryNoTimings}</p>
+          )}
+        </section>
       )}
     </Page>
   );

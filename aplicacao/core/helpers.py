@@ -15,6 +15,8 @@ except ImportError:
 from docx.shared import Pt, RGBColor
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
+from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
+from core.extraction_engines import normalize_extraction_engine
 
 # Nome do ficheiro de configuração (caminho absoluto via get_config_file_path()).
 CONFIG_FILE = "config.json"
@@ -38,6 +40,8 @@ VALORES_PADRAO = {
     "pbi_desktop": "",
     "logo_path": "",
     "graphviz_bin": "",
+    "default_extraction_engine": "pbixray",
+    "default_output_dir": "",
 }
 
 PROVAVEIS_CMD = [
@@ -236,7 +240,11 @@ def _merge_defaults(data):
     if isinstance(data, dict):
         for key in VALORES_PADRAO:
             value = data.get(key, "")
-            merged[key] = value if isinstance(value, str) else ""
+            if key == "default_extraction_engine":
+                merged[key] = normalize_extraction_engine(value if isinstance(value, str) else None)
+            else:
+                merged[key] = value if isinstance(value, str) else ""
+    merged["default_extraction_engine"] = normalize_extraction_engine(merged.get("default_extraction_engine"))
     return merged
 
 
@@ -338,6 +346,8 @@ def resolve_dependency_paths(config=None):
         pbi_desktop = detected_defaults["pbi_desktop"]
 
     logo_path = raw_config["logo_path"]
+    default_extraction_engine = normalize_extraction_engine(raw_config.get("default_extraction_engine"))
+    default_output_dir = raw_config.get("default_output_dir", "")
 
     graphviz_bin = ""
     raw_graphviz_bin = raw_config.get("graphviz_bin") or ""
@@ -354,6 +364,8 @@ def resolve_dependency_paths(config=None):
         "pbi_desktop": pbi_desktop,
         "logo_path": logo_path,
         "graphviz_bin": graphviz_bin,
+        "default_extraction_engine": default_extraction_engine,
+        "default_output_dir": default_output_dir,
         "sources": {
             "cmd": "portable" if portable_cmd else ("config" if os.path.isfile(raw_config["cmd"]) else ("system" if detected_defaults["cmd"] else "")),
             "ssas_dll": "portable" if portable_ssas else ("config" if os.path.isfile(raw_config["ssas_dll"]) else ("system" if detected_defaults["ssas_dll"] else "")),
@@ -404,6 +416,8 @@ def carregar_config():
         "pbi_desktop": config["pbi_desktop"],
         "logo_path": config["logo_path"],
         "graphviz_bin": config["graphviz_bin"],
+        "default_extraction_engine": config["default_extraction_engine"],
+        "default_output_dir": config["default_output_dir"],
     }
 
 # Salvar configuração no JSON
@@ -429,6 +443,8 @@ def add_texto_formatado(doc, texto):
         else:
             item = doc.add_paragraph()
             conteudo = linha
+
+        item.paragraph_format.alignment = WD_PARAGRAPH_ALIGNMENT.JUSTIFY
 
         # Processar negrito (**texto**)
         i = 0

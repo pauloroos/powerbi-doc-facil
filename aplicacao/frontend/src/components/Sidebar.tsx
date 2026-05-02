@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
 import styles from "./Sidebar.module.css";
 import { useI18n } from "../i18n";
 import brandLogoSrc from "../images/logo.svg?url";
@@ -43,6 +44,19 @@ function ProvidersIcon() {
   );
 }
 
+function AnalysisIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="6" cy="7" r="3" />
+      <circle cx="18" cy="7" r="3" />
+      <circle cx="12" cy="18" r="3" />
+      <path d="M8.4 9.1 10.6 16" />
+      <path d="M15.6 9.1 13.4 16" />
+      <path d="M9 7h6" />
+    </svg>
+  );
+}
+
 function OrgIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -78,11 +92,13 @@ interface SidebarProps {
 
 export function Sidebar({ onOpenDonation }: SidebarProps) {
   const { language } = useI18n();
+  const [appVersion, setAppVersion] = useState(import.meta.env.VITE_APP_VERSION);
   const copy = {
     "pt-BR": {
       ariaLabel: "Menu principal",
       home: "Início",
       generate: "Gerar Doc",
+      analysis: "Análises",
       config: "Configurações",
       providers: "Provedores de IA",
       organization: "Minha organização",
@@ -96,6 +112,7 @@ export function Sidebar({ onOpenDonation }: SidebarProps) {
       ariaLabel: "Main menu",
       home: "Home",
       generate: "Generate Doc",
+      analysis: "Analysis",
       config: "Settings",
       providers: "AI Providers",
       organization: "My organization",
@@ -109,6 +126,7 @@ export function Sidebar({ onOpenDonation }: SidebarProps) {
       ariaLabel: "Menú principal",
       home: "Inicio",
       generate: "Generar Doc",
+      analysis: "Análisis",
       config: "Configuración",
       providers: "Proveedores de IA",
       organization: "Mi organización",
@@ -123,11 +141,24 @@ export function Sidebar({ onOpenDonation }: SidebarProps) {
   const navItems = [
     { to: "/", label: copy.home, icon: HomeIcon },
     { to: "/generate", label: copy.generate, icon: DocIcon },
+    { to: "/analysis", label: copy.analysis, icon: AnalysisIcon },
     { to: "/config", label: copy.config, icon: SettingsIcon },
     { to: "/providers", label: copy.providers, icon: ProvidersIcon },
     { to: "/organization", label: copy.organization, icon: OrgIcon },
     { to: "/help", label: copy.help, icon: HelpIcon },
   ];
+
+  useEffect(() => {
+    let cancelled = false;
+    window.electronAPI?.getAppInfo?.()
+      .then((info) => {
+        if (!cancelled && info?.version) setAppVersion(info.version);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <aside className={styles.sidebar} aria-label={copy.ariaLabel}>
@@ -148,8 +179,8 @@ export function Sidebar({ onOpenDonation }: SidebarProps) {
         ))}
       </nav>
       <div className={styles.footer}>
-        <p className={styles.appVersion} aria-label={`${copy.versionLabel} ${import.meta.env.VITE_APP_VERSION}`}>
-          {copy.versionLabel} {import.meta.env.VITE_APP_VERSION}
+        <p className={styles.appVersion} aria-label={`${copy.versionLabel} ${appVersion}`}>
+          {copy.versionLabel} {appVersion}
         </p>
         <button
           type="button"

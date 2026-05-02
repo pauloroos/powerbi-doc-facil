@@ -2,10 +2,14 @@
 ; Requer:
 ; - app Electron em ..\frontend\dist-electron\win-unpacked\
 ; - API local em ..\dist\Power-BI-Doc-Facil-API.exe
-; Compilar: iscc installer.iss (ou abrir no Compilador do Inno Setup)
+; Apos create_app.bat ou build_full.bat (win-unpacked + API em dist\), compilar com ISCC
+;   iscc /DMyAppVersion=<versao> installer.iss
+; (MyAppVersion deve coincidir com frontend\package.json.)
 
 #define MyAppName "Power BI Doc Facil"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+#error MyAppVersion deve ser definido pelo build a partir de frontend\package.json.
+#endif
 #define MyAppExe "Power BI Doc Facil.exe"
 #define MyAppPublisher "Power BI Doc Facil"
 #define SourceAppDir "..\frontend\dist-electron\win-unpacked"

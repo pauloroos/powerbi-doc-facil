@@ -17,6 +17,7 @@ interface ProviderConfig {
   model_id?: string;
   default_prompt?: string;
   use_custom_template?: boolean;
+  enabled?: boolean;
 }
 
 interface ModelOption {
@@ -50,6 +51,9 @@ export function Providers() {
       remove: "Remover",
       setDefault: "Definir como padrão",
       defaultBadge: "Padrão",
+      disabledBadge: "Desabilitado",
+      enable: "Habilitar",
+      disable: "Desabilitar",
       editTitle: "Editar provedor",
       newTitle: "Novo provedor",
       name: "Nome (ex.: Gemini produção)",
@@ -60,7 +64,8 @@ export function Providers() {
       apiKey: "Chave de API",
       model: "Modelo",
       modelPlaceholder: "Ex.: gemini-1.5-flash, gpt-4o-mini ou use Buscar modelos",
-      modelHelp: "Opcional: digite o ID do modelo ou use Buscar modelos para listar.",
+      modelHelp:
+        "Opcional: Buscar modelos ou digite o ID. Se deixar em branco e a API listar modelos, usamos o primeiro da lista automaticamente.",
       fetchModels: "Buscar modelos",
       fetchingModels: "Buscando…",
       modelList: "Escolher modelo da lista",
@@ -95,7 +100,7 @@ export function Providers() {
       placeholderWarning: "Importante: se você não incluir {tables}, {measures} e {relationships}, a IA pode gerar descrições genéricas sem usar o modelo Power BI.",
       errors: {
         load: "Não foi possível conectar à API local. Verifique se o aplicativo foi iniciado corretamente.",
-        baseUrl: "Informe a URL base para buscar modelos (ex.: Ollama).",
+        baseUrl: "Informe a URL base para buscar modelos (LLM local).",
         apiKey: "Informe a chave de API para buscar modelos.",
         listModels: "Falha ao listar modelos",
         providerName: "Informe um nome para a configuração.",
@@ -117,6 +122,9 @@ export function Providers() {
       remove: "Remove",
       setDefault: "Set as default",
       defaultBadge: "Default",
+      disabledBadge: "Disabled",
+      enable: "Enable",
+      disable: "Disable",
       editTitle: "Edit provider",
       newTitle: "New provider",
       name: "Name (e.g. Gemini production)",
@@ -127,7 +135,8 @@ export function Providers() {
       apiKey: "API key",
       model: "Model",
       modelPlaceholder: "Ex.: gemini-1.5-flash, gpt-4o-mini or use Fetch models",
-      modelHelp: "Optional: type the model ID or use Fetch models to list them.",
+      modelHelp:
+        "Optional: fetch models or type the ID. If left blank and /v1/models returns a list, we use the first model automatically.",
       fetchModels: "Fetch models",
       fetchingModels: "Fetching…",
       modelList: "Choose a model from the list",
@@ -162,7 +171,7 @@ export function Providers() {
       placeholderWarning: "Important: if you do not include {tables}, {measures}, and {relationships}, the AI may generate generic descriptions without using the Power BI model.",
       errors: {
         load: "Could not connect to the local API. Make sure the application started correctly.",
-        baseUrl: "Enter the base URL to fetch models (e.g. Ollama).",
+        baseUrl: "Enter the base URL to fetch models (local LLM).",
         apiKey: "Enter the API key to fetch models.",
         listModels: "Failed to list models",
         providerName: "Enter a name for the configuration.",
@@ -184,6 +193,9 @@ export function Providers() {
       remove: "Eliminar",
       setDefault: "Definir como predeterminado",
       defaultBadge: "Predeterminado",
+      disabledBadge: "Deshabilitado",
+      enable: "Habilitar",
+      disable: "Deshabilitar",
       editTitle: "Editar proveedor",
       newTitle: "Nuevo proveedor",
       name: "Nombre (ej.: Gemini producción)",
@@ -194,7 +206,8 @@ export function Providers() {
       apiKey: "Clave de API",
       model: "Modelo",
       modelPlaceholder: "Ej.: gemini-1.5-flash, gpt-4o-mini o usa Buscar modelos",
-      modelHelp: "Opcional: escribe el ID del modelo o usa Buscar modelos para listarlos.",
+      modelHelp:
+        "Opcional: Buscar modelos o escribe el ID. Si lo dejas en blanco y la API lista modelos, usamos automáticamente el primero.",
       fetchModels: "Buscar modelos",
       fetchingModels: "Buscando…",
       modelList: "Elegir modelo de la lista",
@@ -229,7 +242,7 @@ export function Providers() {
       placeholderWarning: "Importante: si no incluyes {tables}, {measures} y {relationships}, la IA puede generar descripciones genéricas sin usar el modelo Power BI.",
       errors: {
         load: "No fue posible conectar con la API local. Verifica si la aplicación se inició correctamente.",
-        baseUrl: "Informa la URL base para buscar modelos (ej.: Ollama).",
+        baseUrl: "Informa la URL base para buscar modelos (LLM local).",
         apiKey: "Informa la clave de API para buscar modelos.",
         listModels: "No se pudieron listar los modelos",
         providerName: "Informa un nombre para la configuración.",
@@ -241,7 +254,17 @@ export function Providers() {
   }[language];
 
   const providerTypeOptions = Object.entries(copy.providerLabels).map(([value, label]) => ({ value, label }));
-  const init = { provider_type: "google", name: "", is_default: false, api_key: "", model_id: "", base_url: "", default_prompt: "", use_custom_template: false };
+  const init = {
+    provider_type: "google",
+    name: "",
+    is_default: false,
+    enabled: true,
+    api_key: "",
+    model_id: "",
+    base_url: "",
+    default_prompt: "",
+    use_custom_template: false,
+  };
 
   const [list, setList] = useState<ProviderConfig[]>([]);
   const [loading, setLoading] = useState(true);
@@ -289,7 +312,17 @@ export function Providers() {
   };
 
   const setDefault = async (id: string) => {
-    await persistProviders(list.map((provider) => ({ ...provider, is_default: provider.id === id })));
+    await persistProviders(list.map((provider) => ({ ...provider, is_default: provider.id === id && provider.enabled !== false })));
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const toggleEnabled = async (id: string) => {
+    await persistProviders(list.map((provider) => {
+      if (provider.id !== id) return provider;
+      const enabled = provider.enabled === false;
+      return { ...provider, enabled, is_default: enabled ? provider.is_default : false };
+    }));
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -347,7 +380,7 @@ export function Providers() {
         body: JSON.stringify({
           provider_type: providerType,
           api_key: providerType === "local" ? undefined : form.api_key?.trim(),
-          base_url: providerType === "local" ? form.base_url?.trim() : undefined,
+          base_url: providerType === "local" ? (form.base_url?.trim() || undefined) : undefined,
         }),
       });
       const data = await res.json();
@@ -382,9 +415,10 @@ export function Providers() {
     const trimmedName = (form.name || "").trim();
     if (!trimmedName) return setFormError(copy.errors.providerName);
     if (trimmedName.length > MAX_PROVIDER_NAME) return setFormError(copy.errors.providerNameLong);
+    const ptype = form.provider_type || "google";
     const item: ProviderConfig = {
       id: editingId ?? "",
-      provider_type: form.provider_type || "google",
+      provider_type: ptype,
       name: trimmedName,
       is_default: form.is_default ?? false,
       api_key: form.api_key?.trim() || undefined,
@@ -392,6 +426,7 @@ export function Providers() {
       model_id: form.model_id?.trim() || undefined,
       default_prompt: form.default_prompt?.trim() || undefined,
       use_custom_template: form.use_custom_template ?? false,
+      enabled: form.enabled ?? true,
     };
     const next = editingId ? list.map((provider) => (provider.id === editingId ? item : provider)) : [...list, item];
     await persistProviders(next);
@@ -422,10 +457,12 @@ export function Providers() {
                   <span className={styles.name}>{provider.name}</span>
                   <span className={styles.type}>{copy.providerLabels[provider.provider_type as keyof typeof copy.providerLabels] || provider.provider_type}</span>
                   {provider.is_default && <span className={styles.badge}>{copy.defaultBadge}</span>}
+                  {provider.enabled === false && <span className={styles.disabledBadge}>{copy.disabledBadge}</span>}
                 </div>
                 <div className={styles.itemActions}>
                   <Button size="small" variant="secondary" onClick={() => openEdit(provider)}>{copy.edit}</Button>
-                  {!provider.is_default && <Button size="small" variant="secondary" onClick={() => setDefault(provider.id)}>{copy.setDefault}</Button>}
+                  {provider.enabled !== false && !provider.is_default && <Button size="small" variant="secondary" onClick={() => setDefault(provider.id)}>{copy.setDefault}</Button>}
+                  <Button size="small" variant="secondary" onClick={() => toggleEnabled(provider.id)}>{provider.enabled === false ? copy.enable : copy.disable}</Button>
                   <Button size="small" variant="danger" onClick={() => setConfirmRemoveId(provider.id)}>{copy.remove}</Button>
                 </div>
               </div>
@@ -436,11 +473,13 @@ export function Providers() {
 
       {list.length === 0 && !showForm && <p className={styles.empty}>{copy.empty}</p>}
 
-      {!showForm ? (
-        <Button onClick={() => { setForm(init); setEditingId(null); setShowForm(true); }}>{copy.add}</Button>
-      ) : (
-        <Card>
-          <h2 className={styles.formTitle}>{editingId ? copy.editTitle : copy.newTitle}</h2>
+      <Button onClick={() => { setForm(init); setEditingId(null); setShowForm(true); setFormError(null); }}>{copy.add}</Button>
+
+      {showForm && (
+        <div className={styles.formOverlay} role="dialog" aria-modal="true" aria-labelledby="provider-form-title">
+          <div className={styles.formBackdrop} onClick={cancelForm} aria-hidden="true" />
+          <Card className={styles.formDialog}>
+          <h2 id="provider-form-title" className={styles.formTitle}>{editingId ? copy.editTitle : copy.newTitle}</h2>
           {formError && <StatusMessage variant="error" role="alert"><p>{formError}</p></StatusMessage>}
           <Input id="provider-name" label={copy.name} value={form.name || ""} onChange={(e) => setForm((current) => ({ ...current, name: e.target.value }))} placeholder={copy.namePlaceholder} maxLength={MAX_PROVIDER_NAME} />
           <div className={styles.inlineFieldBlock}>
@@ -460,7 +499,7 @@ export function Providers() {
                   </option>
                 ))}
               </select>
-              {form.provider_type !== "local" && (
+              {form.provider_type !== "local" && providerUrls[form.provider_type || "google"] ? (
                 <Button
                   type="button"
                   variant="secondary"
@@ -470,14 +509,15 @@ export function Providers() {
                 >
                   {copy.getKey}
                 </Button>
-              )}
+              ) : null}
             </div>
           </div>
           {form.provider_type === "local" ? (
             <Input id="provider-base-url" label={copy.baseUrl} value={form.base_url || ""} onChange={(e) => setForm((current) => ({ ...current, base_url: e.target.value }))} placeholder="http://localhost:11434/v1" />
-          ) : (
+          ) : null}
+          {form.provider_type !== "local" ? (
             <Input id="provider-api-key" label={copy.apiKey} type="password" value={form.api_key || ""} onChange={(e) => setForm((current) => ({ ...current, api_key: e.target.value }))} placeholder="API Key" autoComplete="off" />
-          )}
+          ) : null}
           <div className={styles.inlineFieldBlock}>
             <label htmlFor="provider-model" className={inputStyles.label}>
               {copy.model}
@@ -542,7 +582,8 @@ export function Providers() {
             <Button onClick={saveProvider}>{copy.save}</Button>
             <Button variant="secondary" onClick={cancelForm}>{copy.cancel}</Button>
           </div>
-        </Card>
+          </Card>
+        </div>
       )}
 
       <InfoDialog open={showModelPickerModal} title={copy.modelList} wide onClose={() => setShowModelPickerModal(false)}>

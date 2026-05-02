@@ -14,11 +14,54 @@ except Exception:
     pass
 
 def extrair_tabela_coluna(texto):
-    match = re.match(r"'?([^']+)'?\[([^\]]+)]", texto.strip())
+    if texto is None:
+        return (None, None)
+    try:
+        if pd.isna(texto):
+            return (None, None)
+    except (TypeError, ValueError):
+        pass
+    texto = str(texto).strip()
+    if not texto:
+        return (None, None)
+    match = re.match(r"'?([^']+)'?\[([^\]]+)]", texto)
     return match.groups() if match else (None, None)
 
+def graph_bool(value):
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return False
+    text = str(value).strip().lower()
+    return text in {"true", "1", "yes", "sim"}
+
 def gerar_diagrama(path_csv, nome_base, pasta_documentacao):
-    df = pd.read_csv(path_csv, sep=';')
+    df = pd.read_csv(path_csv, sep=';').fillna("")
+    os.makedirs(pasta_documentacao, exist_ok=True)
+    caminho_imagem = os.path.join(pasta_documentacao, f"{nome_base} - DIAGRAMA.png")
+
+    def gerar_diagrama_vazio():
+        dot = Digraph(comment=f"Modelo - {nome_base}", format="png")
+        dot.attr(rankdir='TB', nodesep='0.3', ranksep='1.0')
+        dot.attr('node', shape='box', style='filled,bold', fontname='Arial', fontsize='12')
+        dot.node(nome_base, label=f"{nome_base}\nSem relacionamentos detectados", fillcolor='lightyellow')
+        dot.render(caminho_imagem.replace(".png", ""), cleanup=True)
+        return caminho_imagem
+
+    if df.empty or "from" not in df.columns or "to" not in df.columns:
+        return gerar_diagrama_vazio()
+
+    valid_rows = []
+    for _, row in df.iterrows():
+        t1, c1 = extrair_tabela_coluna(row["from"])
+        t2, c2 = extrair_tabela_coluna(row["to"])
+        if t1 and c1 and t2 and c2:
+            valid_rows.append(row)
+
+    if not valid_rows:
+        return gerar_diagrama_vazio()
+
+    df = pd.DataFrame(valid_rows).reset_index(drop=True)
     df['tabela_destino'] = df['to'].apply(lambda x: extrair_tabela_coluna(x)[0])
 
     todas_tabelas = pd.concat([
@@ -66,7 +109,7 @@ def gerar_diagrama(path_csv, nome_base, pasta_documentacao):
         t1, c1 = extrair_tabela_coluna(row['from'])
         t2, c2 = extrair_tabela_coluna(row['to'])
         if t1 in conectadas and t2 in conectadas:
-            direcao_simbolo = "↔️" if row["isBidirectional"] else "→"
+            direcao_simbolo = "↔️" if graph_bool(row["isBidirectional"]) else "→"
             cardinalidade = f"{row['fromCardinality']} {direcao_simbolo} {row['toCardinality']}"
             label = f"""<
                 <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" WIDTH="100" BGCOLOR="white">
@@ -81,12 +124,10 @@ def gerar_diagrama(path_csv, nome_base, pasta_documentacao):
                     </TR>
                 </TABLE>
             >"""
-            style = "bold" if row["isActive"] else "dashed"
-            dir_type = "both" if row["isBidirectional"] else "forward"
+            style = "bold" if graph_bool(row["isActive"]) else "dashed"
+            dir_type = "both" if graph_bool(row["isBidirectional"]) else "forward"
             dot.edge(t1, t2, label=label, style=style, dir=dir_type)
 
-    os.makedirs(pasta_documentacao, exist_ok=True)
-    caminho_imagem = os.path.join(pasta_documentacao, f"{nome_base} - DIAGRAMA.png")
     dot.render(caminho_imagem.replace(".png", ""), cleanup=True)
 
     return caminho_imagem

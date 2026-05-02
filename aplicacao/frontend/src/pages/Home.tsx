@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart,
   Bar,
@@ -14,11 +14,13 @@ import {
   Pie,
   Cell,
   Legend,
+  Label,
   LabelList,
 } from "recharts";
 import { Page, Card } from "../components/ui";
 import { API, apiFetch } from "../api-base";
 import { useI18n } from "../i18n";
+import { formatDurationSeconds } from "../lib/format-duration";
 import styles from "./Home.module.css";
 
 interface HomeMetrics {
@@ -32,7 +34,22 @@ interface HomeMetrics {
   totalRelationships: number;
   providers: Array<{ provider: string; count: number }>;
   byDay: Array<{ date: string; total: number }>;
-  recentRuns: Array<{ startedAt: string; datasetsCount: number; providerTypeLabel: string; fileLabel: string }>;
+  recentRuns: Array<{
+    runId?: string;
+    startedAt: string;
+    datasetsCount: number;
+    providerTypeLabel: string;
+    fileLabel: string;
+    runDurationSeconds?: number | null;
+    datasets?: Array<{
+      name: string;
+      resultPath: string;
+      durationSeconds?: number | null;
+      extractionSeconds?: number | null;
+      aiSeconds?: number | null;
+      docSeconds?: number | null;
+    }>;
+  }>;
 }
 
 const defaultMetrics: HomeMetrics = {
@@ -62,8 +79,8 @@ export const showcaseMetrics: HomeMetrics = {
     { provider: "Google", count: 56 },
     { provider: "OpenAI", count: 24 },
     { provider: "Claude", count: 9 },
-    { provider: "OpenRouter", count: 5 },
-    { provider: "Local", count: 0 },
+    { provider: "OpenRouter", count: 8 },
+    { provider: "Local", count: 2 },
   ],
   byDay: [
     { date: "2026-03-05", total: 6 },
@@ -75,136 +92,13 @@ export const showcaseMetrics: HomeMetrics = {
     { date: "2026-03-17", total: 13 },
   ],
   recentRuns: [
-    { startedAt: "2026-03-17T09:42:00", datasetsCount: 8, providerTypeLabel: "Google Gemini", fileLabel: "executivo-financeiro.pbix +7" },
-    { startedAt: "2026-03-17T08:15:00", datasetsCount: 5, providerTypeLabel: "OpenAI GPT-4.1", fileLabel: "pipeline-comercial.pbix +4" },
-    { startedAt: "2026-03-16T18:24:00", datasetsCount: 12, providerTypeLabel: "Google Gemini", fileLabel: "supply-chain-global.pbix +11" },
-    { startedAt: "2026-03-16T15:03:00", datasetsCount: 7, providerTypeLabel: "Claude 3.7 Sonnet", fileLabel: "people-analytics.pbix +6" },
-    { startedAt: "2026-03-15T11:18:00", datasetsCount: 4, providerTypeLabel: "Sem IA", fileLabel: "board-kpis.pbix +3" },
-    { startedAt: "2026-03-14T16:51:00", datasetsCount: 10, providerTypeLabel: "OpenRouter", fileLabel: "operacoes-latam.pbix +9" },
+    { runId: "mock-1", startedAt: "2026-03-17T09:42:00", datasetsCount: 8, providerTypeLabel: "Google Gemini", fileLabel: "executivo-financeiro.pbix +7", runDurationSeconds: 184, datasets: [{ name: "executivo-financeiro", resultPath: "", durationSeconds: 26.4, extractionSeconds: 4.1, aiSeconds: 18.7, docSeconds: 3.6 }] },
+    { runId: "mock-2", startedAt: "2026-03-17T08:15:00", datasetsCount: 5, providerTypeLabel: "OpenAI GPT-4.1", fileLabel: "pipeline-comercial.pbix +4", runDurationSeconds: 96, datasets: [{ name: "pipeline-comercial", resultPath: "", durationSeconds: 19.2, extractionSeconds: 2.8, aiSeconds: 13.5, docSeconds: 2.9 }] },
+    { runId: "mock-3", startedAt: "2026-03-16T18:24:00", datasetsCount: 12, providerTypeLabel: "Google Gemini", fileLabel: "supply-chain-global.pbix +11", runDurationSeconds: 312, datasets: [{ name: "supply-chain-global", resultPath: "", durationSeconds: 27.3, extractionSeconds: 5.2, aiSeconds: 17.4, docSeconds: 4.7 }] },
+    { runId: "mock-4", startedAt: "2026-03-16T15:03:00", datasetsCount: 7, providerTypeLabel: "Claude 3.7 Sonnet", fileLabel: "people-analytics.pbix +6", runDurationSeconds: 142, datasets: [{ name: "people-analytics", resultPath: "", durationSeconds: 21.5, extractionSeconds: 3.1, aiSeconds: 15.0, docSeconds: 3.4 }] },
+    { runId: "mock-5", startedAt: "2026-03-15T11:18:00", datasetsCount: 4, providerTypeLabel: "Sem IA", fileLabel: "board-kpis.pbix +3", runDurationSeconds: 38, datasets: [{ name: "board-kpis", resultPath: "", durationSeconds: 9.8, extractionSeconds: 5.6, aiSeconds: 0, docSeconds: 4.2 }] },
   ],
 };
-
-function renderPieLabel(props: any) {
-  const { x, y, value, percent } = props;
-  if (value == null || x == null || y == null) return null;
-  const textValue =
-    value != null && typeof percent === "number"
-      ? `${value} (${(percent * 100).toFixed(0)}%)`
-      : String(value ?? "");
-
-  const charWidth = 6;
-  const paddingX = 6;
-  const textWidth = textValue.length * charWidth;
-  const width = textWidth + paddingX * 2;
-  const height = 18;
-  const rectX = x - width / 2;
-  const rectY = y - height / 2;
-  const textX = x;
-  const textY = rectY + height / 2 + 4;
-
-  return (
-    <g>
-      <rect
-        x={rectX}
-        y={rectY}
-        width={width}
-        height={height}
-        rx={4}
-        ry={4}
-        fill="var(--surface)"
-        stroke="var(--border-subtle)"
-      />
-      <text
-        x={textX}
-        y={textY}
-        textAnchor="middle"
-        fill="var(--fg-primary)"
-        fontSize={11}
-      >
-        {textValue}
-      </text>
-    </g>
-  );
-}
-
-function renderBarLabel(props: any) {
-  const { x, width, y, value } = props;
-  if (value == null || x == null || y == null) return null;
-  const centerX = width != null ? x + width / 2 : x;
-  const text = String(value);
-  const charWidth = 6;
-  const paddingX = 6;
-  const textWidth = text.length * charWidth;
-  const widthRect = textWidth + paddingX * 2;
-  const height = 18;
-  const rectX = centerX - widthRect / 2;
-  const rectY = y - height - 2;
-  const textX = centerX;
-  const textY = rectY + height / 2 + 4;
-
-  return (
-    <g>
-      <rect
-        x={rectX}
-        y={rectY}
-        width={widthRect}
-        height={height}
-        rx={4}
-        ry={4}
-        fill="var(--surface)"
-        stroke="var(--border-subtle)"
-      />
-      <text
-        x={textX}
-        y={textY}
-        textAnchor="middle"
-        fill="var(--fg-primary)"
-        fontSize={11}
-      >
-        {text}
-      </text>
-    </g>
-  );
-}
-
-function renderLineLabel(props: any) {
-  const { x, y, value } = props;
-  if (value == null || x == null || y == null) return null;
-  const text = String(value);
-  const charWidth = 6;
-  const paddingX = 6;
-  const textWidth = text.length * charWidth;
-  const width = textWidth + paddingX * 2;
-  const height = 18;
-  const rectX = x - width / 2;
-  const rectY = y - height - 6;
-  const textX = x;
-  const textY = rectY + height / 2 + 4;
-
-  return (
-    <g>
-      <rect
-        x={rectX}
-        y={rectY}
-        width={width}
-        height={height}
-        rx={4}
-        ry={4}
-        fill="var(--surface)"
-        stroke="var(--border-subtle)"
-      />
-      <text
-        x={textX}
-        y={textY}
-        textAnchor="middle"
-        fill="var(--fg-primary)"
-        fontSize={11}
-      >
-        {text}
-      </text>
-    </g>
-  );
-}
 
 /** Agrupamento de milhares conforme o locale (ex.: pt-BR 12.896, en 12,896). */
 function formatLocaleInteger(value: number, locale: string): string {
@@ -215,12 +109,46 @@ function formatLocaleInteger(value: number, locale: string): string {
   }
 }
 
+/** Rótulo na fatia: total da fatia + percentual (fora do anel, com labelLine). */
+function renderDonutSliceLabel(language: string) {
+  return (props: Record<string, unknown>) => {
+    const cx = Number(props.cx);
+    const cy = Number(props.cy);
+    const midAngle = Number(props.midAngle);
+    const outerRadius = Number(props.outerRadius);
+    const value = Number(props.value);
+    const percent = typeof props.percent === "number" ? props.percent : NaN;
+    if (!Number.isFinite(value) || !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(midAngle)) return null;
+    const pctStr = Number.isFinite(percent) ? ` (${(percent * 100).toFixed(0)}%)` : "";
+    const RAD = Math.PI / 180;
+    const r = (Number.isFinite(outerRadius) ? outerRadius : 0) + 16;
+    const x = cx + r * Math.cos(-RAD * midAngle);
+    const y = cy + r * Math.sin(-RAD * midAngle);
+    const cos = Math.cos(-RAD * midAngle);
+    const anchor = cos >= 0 ? "start" : "end";
+    return (
+      <text
+        x={x}
+        y={y}
+        textAnchor={anchor}
+        dominantBaseline="central"
+        fill="var(--fg-primary)"
+        fontSize={12}
+        fontWeight={650}
+      >
+        {`${formatLocaleInteger(value, language)}${pctStr}`}
+      </text>
+    );
+  };
+}
+
 interface HomeProps {
   mockData?: HomeMetrics;
 }
 
 export function Home({ mockData }: HomeProps = {}) {
   const location = useLocation();
+  const navigate = useNavigate();
   const { language } = useI18n();
   const [metrics, setMetrics] = useState<HomeMetrics>(defaultMetrics);
   const [loading, setLoading] = useState(true);
@@ -254,9 +182,11 @@ export function Home({ mockData }: HomeProps = {}) {
       file: "Arquivo",
       dateTime: "Data e hora",
       documents: "Documentos",
+      duration: "Duração",
       provider: "Provedor",
       dateLabel: "Data: ",
       noAiProvider: "Sem IA",
+      analysis: "Ver análise",
     },
     en: {
       title: "Welcome to Power BI Doc Facil",
@@ -284,9 +214,11 @@ export function Home({ mockData }: HomeProps = {}) {
       file: "File",
       dateTime: "Date and time",
       documents: "Documents",
+      duration: "Duration",
       provider: "Provider",
       dateLabel: "Date: ",
       noAiProvider: "No AI",
+      analysis: "View analysis",
     },
     es: {
       title: "Bienvenido a Power BI Doc Facil",
@@ -314,9 +246,11 @@ export function Home({ mockData }: HomeProps = {}) {
       file: "Archivo",
       dateTime: "Fecha y hora",
       documents: "Documentos",
+      duration: "Duración",
       provider: "Proveedor",
       dateLabel: "Fecha: ",
       noAiProvider: "Sin IA",
+      analysis: "Ver análisis",
     },
   }[language];
 
@@ -353,6 +287,9 @@ export function Home({ mockData }: HomeProps = {}) {
                 datasetsCount: run.datasetsCount ?? 0,
                 providerTypeLabel: run.providerTypeLabel ?? copy.noAiProvider,
                 fileLabel: run.fileLabel ?? "—",
+                runId: run.runId,
+                runDurationSeconds: typeof run.runDurationSeconds === "number" ? run.runDurationSeconds : null,
+                datasets: Array.isArray(run.datasets) ? run.datasets : [],
               }))
             : [],
         });
@@ -399,7 +336,7 @@ export function Home({ mockData }: HomeProps = {}) {
                     <div className={styles.chartEmpty}>{copy.noPie}</div>
                   ) : (
                     <ResponsiveContainer width="100%" height={220}>
-                      <PieChart>
+                      <PieChart margin={{ top: 4, left: 2, right: 8, bottom: 8 }}>
                         <Pie
                           data={[
                             { name: copy.withAi, value: metrics.totalWithAi, color: "var(--accent)" },
@@ -407,17 +344,54 @@ export function Home({ mockData }: HomeProps = {}) {
                           ].filter((item) => item.value > 0)}
                           dataKey="value"
                           nameKey="name"
-                          innerRadius={50}
-                          outerRadius={80}
-                          label={renderPieLabel}
+                          cx="58%"
+                          cy="52%"
+                          innerRadius={52}
+                          outerRadius={78}
+                          label={renderDonutSliceLabel(language)}
+                          labelLine={{ stroke: "var(--border-strong)", strokeWidth: 1 }}
                         >
                           {[
                             { name: copy.withAi, value: metrics.totalWithAi, color: "var(--accent)" },
                             { name: copy.withoutAi, value: metrics.totalWithoutAi, color: "var(--fg-muted)" },
                           ].filter((item) => item.value > 0).map((entry) => <Cell key={entry.name} fill={entry.color} />)}
+                          <Label
+                            content={({ viewBox }) => {
+                              const cx = Number((viewBox as { cx?: number })?.cx);
+                              const cy = Number((viewBox as { cy?: number })?.cy);
+                              if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+                              return (
+                                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
+                                  <tspan x={cx} dy="-0.28em" fontSize={17} fontWeight={700} fill="var(--fg-primary)">
+                                    {formatLocaleInteger(metrics.totalProjects, language)}
+                                  </tspan>
+                                  <tspan x={cx} dy="1.25em" fontSize={11} fontWeight={600} fill="var(--fg-tertiary)">
+                                    {copy.executions}
+                                  </tspan>
+                                </text>
+                              );
+                            }}
+                          />
                         </Pie>
-                        <Tooltip formatter={(value: number) => [value, copy.executions]} />
-                        <Legend />
+                        <Tooltip
+                          formatter={(value: number, name: string, item: { percent?: number; payload?: { percent?: number } }) => {
+                            const pct = typeof item?.percent === "number" ? item.percent : item?.payload?.percent;
+                            const pctStr = typeof pct === "number" ? ` · ${(pct * 100).toFixed(0)}%` : "";
+                            return [`${formatLocaleInteger(Number(value), language)}${pctStr}`, name];
+                          }}
+                        />
+                        <Legend
+                          verticalAlign="top"
+                          align="left"
+                          layout="vertical"
+                          wrapperStyle={{
+                            top: 0,
+                            left: 0,
+                            paddingTop: 2,
+                          }}
+                          iconSize={10}
+                          formatter={(value) => <span style={{ color: "var(--fg-primary)", fontSize: 12, fontWeight: 600 }}>{value}</span>}
+                        />
                       </PieChart>
                     </ResponsiveContainer>
                   )}
@@ -433,7 +407,7 @@ export function Home({ mockData }: HomeProps = {}) {
                     <ResponsiveContainer width="100%" height={220}>
                       <BarChart
                         data={metrics.providers.map((item) => ({ name: item.provider, projetos: item.count }))}
-                        margin={{ top: 24, right: 16, left: 0, bottom: 8 }}
+                        margin={{ top: 36, right: 24, left: 4, bottom: 8 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
                         <XAxis
@@ -456,7 +430,15 @@ export function Home({ mockData }: HomeProps = {}) {
                           radius={[4, 4, 0, 0]}
                           name={copy.projects}
                         >
-                          <LabelList dataKey="projetos" content={renderBarLabel} />
+                          <LabelList
+                            dataKey="projetos"
+                            position="top"
+                            offset={6}
+                            fill="var(--fg-primary)"
+                            fontSize={12}
+                            fontWeight={600}
+                            formatter={(value: number) => (value > 0 ? formatLocaleInteger(value, language) : "")}
+                          />
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -476,7 +458,7 @@ export function Home({ mockData }: HomeProps = {}) {
                           data: `${item.date.slice(8, 10)}/${item.date.slice(5, 7)}`,
                           projetos: item.total,
                         }))}
-                        margin={{ top: 24, right: 16, left: 0, bottom: 8 }}
+                        margin={{ top: 36, right: 24, left: 4, bottom: 8 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
                         <XAxis
@@ -501,7 +483,15 @@ export function Home({ mockData }: HomeProps = {}) {
                           dot={{ fill: "var(--accent)", r: 4 }}
                           activeDot={{ r: 5 }}
                         >
-                          <LabelList dataKey="projetos" content={renderLineLabel} />
+                          <LabelList
+                            dataKey="projetos"
+                            position="top"
+                            offset={8}
+                            fill="var(--fg-primary)"
+                            fontSize={11}
+                            fontWeight={600}
+                            formatter={(value: number) => (value > 0 ? formatLocaleInteger(value, language) : "")}
+                          />
                         </Line>
                       </LineChart>
                     </ResponsiveContainer>
@@ -519,7 +509,9 @@ export function Home({ mockData }: HomeProps = {}) {
                       <th>{copy.dateTime}</th>
                       <th>{copy.file}</th>
                       <th className={styles.colNumber}>{copy.documents}</th>
+                      <th className={styles.colNumber}>{copy.duration}</th>
                       <th>{copy.provider}</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -528,7 +520,23 @@ export function Home({ mockData }: HomeProps = {}) {
                         <td>{formatStartedAt(run.startedAt)}</td>
                         <td>{run.fileLabel}</td>
                         <td className={styles.colNumber}>{run.datasetsCount}</td>
+                        <td className={styles.colNumber}>{formatDurationSeconds(run.runDurationSeconds)}</td>
                         <td>{run.providerTypeLabel}</td>
+                        <td className={styles.actionCell}>
+                          <button
+                            type="button"
+                            className={styles.analysisLink}
+                            onClick={() => {
+                              const dataset = run.datasets?.[0]?.name || "";
+                              const params = new URLSearchParams();
+                              if (run.runId) params.set("runId", run.runId);
+                              if (dataset) params.set("dataset", dataset);
+                              navigate(`/analysis${params.toString() ? `?${params.toString()}` : ""}`);
+                            }}
+                          >
+                            {copy.analysis}
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

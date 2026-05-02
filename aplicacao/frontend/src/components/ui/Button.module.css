@@ -3,16 +3,18 @@
   font: inherit;
   border-radius: var(--radius-md);
   font-weight: 500;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.12s ease;
 }
 
 .btn:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
-}
-
-.btn:active:not(:disabled) {
-  opacity: 0.9;
 }
 
 .btn:disabled {
@@ -35,33 +37,59 @@
 }
 
 .primary {
-  background: var(--accent);
+  background: var(--fill-button-primary);
+  background-color: var(--accent);
   color: white;
-  border: none;
+  border: 1px solid rgba(0, 60, 60, 0.45);
+  box-shadow: var(--shadow-button-primary);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--fill-button-primary-hover);
+  background-color: var(--accent-hover);
+  box-shadow: var(--shadow-button-primary-hover);
+}
+
+.primary:active:not(:disabled) {
+  box-shadow: var(--shadow-button-pressed);
+  transform: translateY(1px);
 }
 
 .secondary {
-  background: var(--surface);
+  background: var(--fill-surface);
+  background-color: var(--surface);
   color: var(--fg-primary);
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-panel-face);
 }
 
 .secondary:hover:not(:disabled) {
-  background: rgba(0, 128, 128, 0.06);
-  border-color: rgba(0, 128, 128, 0.22);
+  background: linear-gradient(180deg, #ffffff 0%, rgba(0, 128, 128, 0.06) 100%);
+  border-color: rgba(0, 128, 128, 0.35);
+  box-shadow: var(--shadow-inset-highlight), 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.secondary:active:not(:disabled) {
+  box-shadow: var(--shadow-inset-well);
+  transform: translateY(1px);
 }
 
 .danger {
-  background: transparent;
+  background: var(--fill-surface);
+  background-color: var(--surface);
   color: var(--error);
   border: 1px solid var(--error);
+  box-shadow: var(--shadow-panel-face);
 }
 
 .danger:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 0.08);
+  background: linear-gradient(180deg, #ffffff 0%, rgba(220, 38, 38, 0.08) 100%);
   border-color: var(--error);
+  box-shadow: var(--shadow-inset-highlight), 0 2px 6px rgba(220, 38, 38, 0.12);
+}
+
+.danger:active:not(:disabled) {
+  box-shadow: var(--shadow-inset-well);
+  transform: translateY(1px);
+  opacity: 0.94;
 }

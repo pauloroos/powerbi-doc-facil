@@ -9,6 +9,10 @@ graphviz
 Pillow
 requests
 pywin32
+pbixray
+apsw
+kaitaistruct
+xpress9
 
 # IA
 google-genai
