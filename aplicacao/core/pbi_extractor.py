@@ -887,10 +887,17 @@ def processar_pbix(pasta_pbix, use_ai=True, provider_config_id=None, extra_promp
                 "ai_failure_reason": ai_failure_reason,
             }
 
-            # 🔹 Adicionar ao documento (como parágrafo separado)
-            doc.add_paragraph(doc_i18n["ai_description_label"], style="Intense Quote")
-            add_texto_formatado(doc, descricao_ia)
-            # doc.add_paragraph(descricao_ia)            
+            # 🔹 Adicionar ao documento.
+            # Quando a IA respondeu com sucesso, ela já entrega os 5 cabeçalhos
+            # (## Propósito do dashboard, ## Temas principais, ## Insights obtidos,
+            # ## Estrutura de Dados, ## Conclusão / Resumo) que o parser converte em
+            # Heading 3 reais — não precisamos do "Intense Quote" anterior, que
+            # competia visualmente com esses subtítulos. Em fallback (IA desligada
+            # ou com erro) mantemos o destaque para diferenciar do conteúdo gerado.
+            if ai_status == "ok":
+                add_texto_formatado(doc, descricao_ia)
+            else:
+                doc.add_paragraph(descricao_ia, style="Intense Quote")
             
             # Seção em paisagem: diagrama e tabelas (mais largura útil)
             sec_land = doc.add_section(WD_SECTION_START.NEW_PAGE)

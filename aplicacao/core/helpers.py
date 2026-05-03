@@ -428,7 +428,62 @@ def salvar_config(config):
         json.dump(_merge_defaults(config), file, indent=4)
 
 # Formatar texto Gerador pela IA
+def _strip_inline_markdown(texto: str) -> str:
+    """Remove a marcação **negrito** mantendo só o conteúdo textual.
+
+    Usado para cabeçalhos, onde o estilo do heading já dá o destaque visual
+    e não queremos rastros literais de '**' no Word.
+    """
+    if not texto:
+        return ""
+    out = []
+    i = 0
+    while i < len(texto):
+        if texto[i:i + 2] == "**":
+            j = texto.find("**", i + 2)
+            if j == -1:
+                out.append(texto[i:])
+                break
+            out.append(texto[i + 2:j])
+            i = j + 2
+        else:
+            out.append(texto[i])
+            i += 1
+    return "".join(out)
+
+
+def _add_formatted_runs(paragraph, conteudo: str) -> None:
+    """Adiciona runs em ``paragraph`` interpretando **negrito** no markdown."""
+    i = 0
+    while i < len(conteudo):
+        if conteudo[i:i + 2] == "**":
+            i += 2
+            negrito_texto = ""
+            while i < len(conteudo) and conteudo[i:i + 2] != "**":
+                negrito_texto += conteudo[i]
+                i += 1
+            i += 2  # pular os ** finais
+            run = paragraph.add_run(negrito_texto)
+            run.bold = True
+        else:
+            paragraph.add_run(conteudo[i])
+            i += 1
+
+
 def add_texto_formatado(doc, texto):
+    """Renderiza texto markdown gerado pela IA como blocos do Word.
+
+    Suporta:
+      - ``# Título``    → Heading 2
+      - ``## Título``   → Heading 3 (padrão das 5 seções do Overview)
+      - ``### Título``  → Heading 4
+      - ``* item`` ou ``- item`` → bullet
+      - ``**negrito**`` dentro do conteúdo
+      - demais linhas → parágrafo justificado
+    """
+    if not texto:
+        return
+
     texto = texto.replace("`", "'")  # Substituir crase por aspas simples
 
     linhas = texto.splitlines()
@@ -437,30 +492,28 @@ def add_texto_formatado(doc, texto):
         if not linha:
             continue
 
-        if linha.startswith("* "):  # Bullet point
+        # Cabeçalhos markdown viram headings reais do Word.
+        # Verificar do mais específico (###) para o mais genérico (#)
+        # para evitar que '## ' bata na regra de '# '.
+        if linha.startswith("### "):
+            doc.add_heading(_strip_inline_markdown(linha[4:].strip()), level=4)
+            continue
+        if linha.startswith("## "):
+            doc.add_heading(_strip_inline_markdown(linha[3:].strip()), level=3)
+            continue
+        if linha.startswith("# "):
+            doc.add_heading(_strip_inline_markdown(linha[2:].strip()), level=2)
+            continue
+
+        if linha.startswith("* ") or linha.startswith("- "):
             item = doc.add_paragraph(style="List Bullet")
-            conteudo = linha[2:]  # remove "* "
+            conteudo = linha[2:]
         else:
             item = doc.add_paragraph()
             conteudo = linha
 
         item.paragraph_format.alignment = WD_PARAGRAPH_ALIGNMENT.JUSTIFY
-
-        # Processar negrito (**texto**)
-        i = 0
-        while i < len(conteudo):
-            if conteudo[i:i+2] == "**":
-                i += 2
-                negrito_texto = ""
-                while i < len(conteudo) and conteudo[i:i+2] != "**":
-                    negrito_texto += conteudo[i]
-                    i += 1
-                i += 2  # pular os ** finais
-                run = item.add_run(negrito_texto)
-                run.bold = True
-            else:
-                run = item.add_run(conteudo[i])
-                i += 1
+        _add_formatted_runs(item, conteudo)
 
 # Dowload do logo
 def download_logo(url):
