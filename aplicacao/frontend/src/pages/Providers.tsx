@@ -98,6 +98,8 @@ export function Providers() {
         extra: "instruções adicionais digitadas na tela principal (prompt extra).",
       },
       placeholderWarning: "Importante: se você não incluir {tables}, {measures} e {relationships}, a IA pode gerar descrições genéricas sem usar o modelo Power BI.",
+      formatNoticeTitle: "Padrão de saída",
+      formatNotice: "A descrição gerada pela IA segue um padrão fixo de 5 seções, nesta ordem: Propósito do dashboard, Temas principais, Insights obtidos, Estrutura de Dados e Conclusão / Resumo. Use cabeçalhos no formato '## Título' para que o app os renderize como subtítulos no Word. Mantenha esses 5 cabeçalhos no template caso personalize.",
       errors: {
         load: "Não foi possível conectar à API local. Verifique se o aplicativo foi iniciado corretamente.",
         baseUrl: "Informe a URL base para buscar modelos (LLM local).",
@@ -107,7 +109,7 @@ export function Providers() {
         providerNameLong: `Nome muito longo. Use no máximo ${MAX_PROVIDER_NAME} caracteres.`,
         defaultTemplate: "Falha ao carregar template padrão",
       },
-      customTemplateExample: "Você é um analista sênior de Business Intelligence especializado em Power BI.\n\nTabelas e Colunas (amostra):\n{tables}\n\nMedidas (amostra):\n{measures}\n\nRelacionamentos (amostra):\n{relationships}\n\nCom base SOMENTE nessas informações, gere uma descrição clara do propósito do modelo.\n\nInstruções adicionais do usuário (opcionais):\n{extra_instructions}",
+      customTemplateExample: "Você é um analista sênior de Business Intelligence especializado em Power BI.\n\nTabelas e Colunas (amostra):\n{tables}\n\nMedidas (amostra):\n{measures}\n\nRelacionamentos (amostra):\n{relationships}\n\nREGRAS OBRIGATÓRIAS:\n- Responda em português do Brasil.\n- Use SOMENTE markdown simples: '## Título', '* item', '**negrito**'. Sem '# ', sem tabelas, sem código, sem emojis.\n- Use EXATAMENTE os 5 cabeçalhos abaixo, nesta ordem, sem texto antes do primeiro cabeçalho.\n- Baseie-se SOMENTE nos dados acima; não invente tabelas, medidas ou relacionamentos.\n\n## Propósito do dashboard\n<finalidade do modelo, em 1-2 parágrafos>\n\n## Temas principais no dashboard\n<bullets ou parágrafo curto com os temas>\n\n## Insights obtidos\n<perguntas de negócio respondidas e insights esperados>\n\n## Estrutura de Dados\n<tabelas-fato, dimensões, medidas-chave e relacionamentos centrais>\n\n## Conclusão / Resumo\n<fechamento curto reforçando o valor analítico>\n\nInstruções adicionais do usuário (opcionais):\n{extra_instructions}",
     },
     en: {
       title: "AI Providers",
@@ -169,6 +171,8 @@ export function Providers() {
         extra: "additional instructions typed on the main screen (extra prompt).",
       },
       placeholderWarning: "Important: if you do not include {tables}, {measures}, and {relationships}, the AI may generate generic descriptions without using the Power BI model.",
+      formatNoticeTitle: "Output format",
+      formatNotice: "The AI-generated description follows a fixed 5-section pattern, in this order: Dashboard purpose, Main themes, Insights obtained, Data structure and Conclusion / Summary. Use headings as '## Title' so the app renders them as subtitles in Word. Keep these 5 headings in your template if you customize it.",
       errors: {
         load: "Could not connect to the local API. Make sure the application started correctly.",
         baseUrl: "Enter the base URL to fetch models (local LLM).",
@@ -178,7 +182,7 @@ export function Providers() {
         providerNameLong: `Name is too long. Use at most ${MAX_PROVIDER_NAME} characters.`,
         defaultTemplate: "Failed to load default template",
       },
-      customTemplateExample: "You are a senior Business Intelligence analyst specialized in Power BI.\n\nTables and Columns (sample):\n{tables}\n\nMeasures (sample):\n{measures}\n\nRelationships (sample):\n{relationships}\n\nBased ONLY on this information, generate a clear description of the model purpose.\n\nAdditional user instructions (optional):\n{extra_instructions}",
+      customTemplateExample: "You are a senior Business Intelligence analyst specialized in Power BI.\n\nTables and Columns (sample):\n{tables}\n\nMeasures (sample):\n{measures}\n\nRelationships (sample):\n{relationships}\n\nMANDATORY RULES:\n- Reply in English.\n- Use ONLY simple markdown: '## Title', '* item', '**bold**'. No '# ', no tables, no code blocks, no emojis.\n- Use EXACTLY the 5 headings below, in this order, with no text before the first heading.\n- Base your answer ONLY on the data above; do not invent tables, measures or relationships.\n\n## Dashboard purpose\n<model purpose, in 1-2 paragraphs>\n\n## Main themes\n<bullets or short paragraph listing the themes>\n\n## Insights obtained\n<business questions answered and expected insights>\n\n## Data structure\n<fact tables, dimensions, key measures and central relationships>\n\n## Conclusion / Summary\n<short closing reinforcing the analytical value>\n\nAdditional user instructions (optional):\n{extra_instructions}",
     },
     es: {
       title: "Proveedores de IA",
@@ -240,6 +244,8 @@ export function Providers() {
         extra: "instrucciones adicionales escritas en la pantalla principal (prompt extra).",
       },
       placeholderWarning: "Importante: si no incluyes {tables}, {measures} y {relationships}, la IA puede generar descripciones genéricas sin usar el modelo Power BI.",
+      formatNoticeTitle: "Formato de salida",
+      formatNotice: "La descripción generada por la IA sigue un patrón fijo de 5 secciones, en este orden: Propósito del dashboard, Temas principales, Insights obtenidos, Estructura de datos y Conclusión / Resumen. Usa títulos en formato '## Título' para que el app los renderice como subtítulos en Word. Mantén esos 5 títulos en el template si lo personalizas.",
       errors: {
         load: "No fue posible conectar con la API local. Verifica si la aplicación se inició correctamente.",
         baseUrl: "Informa la URL base para buscar modelos (LLM local).",
@@ -249,7 +255,7 @@ export function Providers() {
         providerNameLong: `Nombre demasiado largo. Usa como máximo ${MAX_PROVIDER_NAME} caracteres.`,
         defaultTemplate: "No se pudo cargar el template predeterminado",
       },
-      customTemplateExample: "Eres un analista senior de Business Intelligence especializado en Power BI.\n\nTablas y Columnas (muestra):\n{tables}\n\nMedidas (muestra):\n{measures}\n\nRelaciones (muestra):\n{relationships}\n\nCon base SOLO en esta información, genera una descripción clara del propósito del modelo.\n\nInstrucciones adicionales del usuario (opcionales):\n{extra_instructions}",
+      customTemplateExample: "Eres un analista senior de Business Intelligence especializado en Power BI.\n\nTablas y Columnas (muestra):\n{tables}\n\nMedidas (muestra):\n{measures}\n\nRelaciones (muestra):\n{relationships}\n\nREGLAS OBLIGATORIAS:\n- Responde en español.\n- Usa SOLO markdown simple: '## Título', '* item', '**negrita**'. Sin '# ', sin tablas, sin código, sin emojis.\n- Usa EXACTAMENTE los 5 títulos a continuación, en este orden, sin texto antes del primer título.\n- Básate SOLO en los datos arriba; no inventes tablas, medidas ni relaciones.\n\n## Propósito del dashboard\n<finalidad del modelo, en 1-2 párrafos>\n\n## Temas principales\n<bullets o párrafo corto con los temas>\n\n## Insights obtenidos\n<preguntas de negocio respondidas e insights esperados>\n\n## Estructura de datos\n<tablas de hechos, dimensiones, medidas clave y relaciones centrales>\n\n## Conclusión / Resumen\n<cierre breve reforzando el valor analítico>\n\nInstrucciones adicionales del usuario (opcionales):\n{extra_instructions}",
     },
   }[language];
 
@@ -572,6 +578,7 @@ export function Providers() {
                 <p><code>{`{relationships}`}</code> — {copy.placeholders.relationships}</p>
                 <p><code>{`{extra_instructions}`}</code> — {copy.placeholders.extra}</p>
                 <p><strong>Important:</strong> {copy.placeholderWarning}</p>
+                <p><strong>{copy.formatNoticeTitle}:</strong> {copy.formatNotice}</p>
               </div>
             </>
           )}
