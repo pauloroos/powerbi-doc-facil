@@ -1,6 +1,6 @@
 """
 Unified AI providers for semantic model description generation.
-Supports: Google, OpenAI, Claude, OpenRouter e LLM local (OpenAI-compatible).
+Supports: Google, OpenAI, Claude, OpenRouter, NVIDIA NIM e LLM local (OpenAI-compatible).
 """
 import json
 import os
@@ -135,6 +135,8 @@ def generate(
         return _generate_claude(config, prompt, language)
     if provider_type == "openrouter":
         return _generate_openrouter(config, prompt, language)
+    if provider_type == "nvidia":
+        return _generate_nvidia(config, prompt, language)
     if provider_type == "local":
         return _generate_local(config, prompt, language)
     return get_error_message("provider_unsupported", language, provider_type=provider_type)
@@ -198,6 +200,29 @@ def _generate_claude(config: dict, prompt: str, language: str) -> str:
         return get_error_message("claude_generate_error", language, error=str(e))
 
 
+NVIDIA_API_BASE = "https://integrate.api.nvidia.com/v1"
+
+
+def _generate_nvidia(config: dict, prompt: str, language: str) -> str:
+    api_key = config.get("api_key") or ""
+    model_id = config.get("model_id") or "meta/llama-3.1-8b-instruct"
+    if not api_key:
+        return get_error_message("api_key_missing_nvidia", language)
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(base_url=NVIDIA_API_BASE, api_key=api_key)
+        response = client.chat.completions.create(
+            model=model_id,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return (response.choices[0].message.content or "").strip()
+    except ImportError:
+        return get_error_message("openai_import_missing", language)
+    except Exception as e:
+        return get_error_message("nvidia_generate_error", language, error=str(e))
+
+
 def _generate_openrouter(config: dict, prompt: str, language: str) -> str:
     api_key = config.get("api_key") or ""
     model_id = config.get("model_id") or "openai/gpt-4o-mini"
@@ -255,6 +280,8 @@ def list_models(
         return _list_models_claude(api_key or "")
     if provider_type == "openrouter":
         return _list_models_openrouter(api_key or "")
+    if provider_type == "nvidia":
+        return _list_models_nvidia(api_key or "")
     if provider_type == "local":
         return _list_models_local(base_url or "")
     return []
@@ -301,6 +328,19 @@ def _list_models_claude(api_key: str) -> list[dict]:
         {"id": "claude-3-sonnet-20240229", "name": "Claude 3 Sonnet"},
         {"id": "claude-3-haiku-20240307", "name": "Claude 3 Haiku"},
     ]
+
+
+def _list_models_nvidia(api_key: str) -> list[dict]:
+    if not api_key:
+        return []
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(base_url=NVIDIA_API_BASE, api_key=api_key)
+        page = client.models.list()
+        return [{"id": m.id, "name": m.id} for m in (page.data or []) if m.id][:80]
+    except Exception:
+        return []
 
 
 def _list_models_openrouter(api_key: str) -> list[dict]:

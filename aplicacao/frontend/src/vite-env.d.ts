@@ -2,6 +2,9 @@
 
 interface ImportMetaEnv {
   readonly VITE_APP_VERSION: string;
+  readonly VITE_PUBLIC_MANIFEST_URL?: string;
+  readonly VITE_HUB_API_URL?: string;
+  readonly VITE_DONATION_URL?: string;
 }
 
 interface PyWebViewApi {

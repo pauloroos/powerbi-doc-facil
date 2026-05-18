@@ -14,7 +14,7 @@ Sistema de geração de documentação técnica para arquivos `.pbix` do Power B
 ## Funcionalidades
 
 - Geração de documentação Word a partir de arquivos `.pbix` (local e offline)
-- Múltiplos provedores de IA (Google, OpenAI, Claude, OpenRouter, LLM local) com prompts personalizados
+- Múltiplos provedores de IA (Google, OpenAI, Claude, OpenRouter, NVIDIA NIM, LLM local) com prompts personalizados
 - Modo "apenas metadados" (extração sem IA)
 - Extração padrão do modelo direto do `.pbix` (motor **pbixray**), sem abrir o Power BI Desktop
 - Configurações de logo e pasta de exportação; verificação de **Graphviz** (`dot`) para diagramas
@@ -74,6 +74,12 @@ No modo vitrine, a Home também pode ser aberta no frontend dev por:
 
 - `http://localhost:5173/showcase/home`
 - `http://localhost:5173/?mock=site`
+
+## Atualizações e créditos (repo público de releases)
+
+O app consulta `manifest.json` no repositório **[pauloroos/powerbi-doc-facil-releases](https://github.com/pauloroos/powerbi-doc-facil-releases)** para avisos de nova versão e lista de apoiadores na tela de doação. Veja [`docs/RELEASES-MANIFEST.md`](docs/RELEASES-MANIFEST.md) e [`manifest.example.json`](manifest.example.json).
+
+Variável opcional no build do frontend: `VITE_PUBLIC_MANIFEST_URL` (padrão: URL raw do `manifest.json` em `main`).
 
 ## Instalador Windows (usuário final)
 
