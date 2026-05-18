@@ -57,6 +57,43 @@ test("monta informacoes de atualizacao a partir da release do GitHub", () => {
   });
 });
 
+test("monta atualizacao a partir do manifest publico", () => {
+  const updateInfo = versionUtils.getUpdateFromPublicManifest(
+    {
+      schema_version: 1,
+      app: {
+        latest_version: "2.0.0",
+        download_url: "https://github.com/download/setup-2.exe",
+        release_page_url: "https://github.com/releases/tag/v2.0.0",
+      },
+      contributors: [{ name: "Ana", tier: "maintainer" }],
+    },
+    "1.9.9"
+  );
+
+  assert.deepEqual(updateInfo, {
+    version: "2.0.0",
+    downloadUrl: "https://github.com/download/setup-2.exe",
+    releasePageUrl: "https://github.com/releases/tag/v2.0.0",
+  });
+});
+
+test("ignora manifest sem versao nova", () => {
+  assert.equal(
+    versionUtils.getUpdateFromPublicManifest(
+      {
+        schema_version: 1,
+        app: {
+          latest_version: "1.0.0",
+          download_url: "https://github.com/download/setup.exe",
+        },
+      },
+      "1.0.0"
+    ),
+    null
+  );
+});
+
 test("ignora release sem versao nova ou sem asset do instalador", () => {
   assert.equal(
     versionUtils.getReleaseUpdateInfo(

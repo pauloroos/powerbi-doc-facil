@@ -31,6 +31,7 @@ from core.helpers import (
     carregar_config,
     carregar_config_bruto,
     ensure_embedded_dependency_paths,
+    get_hub_sync_queue_path,
     get_portable_graphviz_bin,
     get_user_data_dir,
     get_web_auth_path,
@@ -58,6 +59,11 @@ def get_app_version(default: str = "0.0.0") -> str:
 
 
 APP_VERSION = get_app_version()
+
+PUBLIC_MANIFEST_URL = os.getenv(
+    "PBDOC_PUBLIC_MANIFEST_URL",
+    "https://raw.githubusercontent.com/pauloroos/powerbi-doc-facil-releases/main/manifest.json",
+).strip()
 
 app = FastAPI(title="Power BI Doc Facil API", version=APP_VERSION)
 
@@ -452,6 +458,110 @@ def put_web_auth(body: dict):
         current["token"] = body["token"] or ""
     _save_web_auth(current)
     return {"ok": True}
+
+
+@app.get("/api/public_manifest")
+def get_public_manifest_proxy():
+    import urllib.error
+    import urllib.request
+
+    try:
+        request = urllib.request.Request(
+            PUBLIC_MANIFEST_URL,
+            headers={"Accept": "application/json", "User-Agent": "PowerBI-Doc-Facil-API"},
+        )
+        with urllib.request.urlopen(request, timeout=20) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            raise HTTPException(status_code=502, detail="Invalid public manifest")
+        return payload
+    except HTTPException:
+        raise
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(status_code=exc.code, detail="Public manifest not found") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+def _load_hub_sync_queue() -> list:
+    path = get_hub_sync_queue_path()
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def _save_hub_sync_queue(jobs: list) -> None:
+    path = get_hub_sync_queue_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(jobs, f, indent=2, ensure_ascii=False)
+
+
+@app.get("/api/hub/config")
+def get_hub_config():
+    data = _load_web_auth()
+    return {
+        "web_api_url": data.get("web_api_url", ""),
+        "has_token": bool(data.get("token")),
+        "device_id": data.get("device_id", ""),
+        "last_sync_at": data.get("last_sync_at"),
+    }
+
+
+@app.put("/api/hub/config")
+def put_hub_config(body: dict):
+    current = _load_web_auth()
+    if "web_api_url" in body:
+        current["web_api_url"] = body.get("web_api_url") or ""
+    if "token" in body:
+        current["token"] = body.get("token") or ""
+    if "device_id" in body:
+        current["device_id"] = body.get("device_id") or ""
+    if "last_sync_at" in body:
+        current["last_sync_at"] = body.get("last_sync_at")
+    if not current.get("device_id"):
+        current["device_id"] = str(uuid.uuid4())
+    _save_web_auth(current)
+    return {"ok": True}
+
+
+@app.get("/api/hub/sync/queue")
+def get_hub_sync_queue():
+    return {"jobs": _load_hub_sync_queue()}
+
+
+class HubSyncEnqueue(BaseModel):
+    kind: str
+    payload_path: str
+
+
+@app.post("/api/hub/sync/queue")
+def post_hub_sync_queue(body: HubSyncEnqueue):
+    jobs = _load_hub_sync_queue()
+    job = {
+        "id": str(uuid.uuid4()),
+        "kind": body.kind,
+        "payload_path": body.payload_path,
+        "status": "pending",
+        "created_at": __import__("datetime").datetime.utcnow().isoformat() + "Z",
+        "error": None,
+    }
+    jobs.append(job)
+    _save_hub_sync_queue(jobs)
+    return {"job": job}
+
+
+@app.post("/api/hub/sync/run")
+def post_hub_sync_run():
+    return {
+        "processed": 0,
+        "message": "Hub sync is not implemented yet. Jobs remain queued locally.",
+    }
 
 
 @app.get("/api/providers")

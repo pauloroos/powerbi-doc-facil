@@ -4,6 +4,10 @@ import { Page, Input, Button, StatusMessage } from "../components/ui";
 import styles from "./Login.module.css";
 import { API, apiFetch } from "../api-base";
 import { useI18n } from "../i18n";
+import { HubClient } from "../lib/hub/client";
+import { fetchHubConfig, saveHubConfig } from "../lib/hub/syncQueue";
+
+const DEFAULT_HUB_API_URL = import.meta.env.VITE_HUB_API_URL || "";
 
 export function Login() {
   const { language } = useI18n();
@@ -13,7 +17,7 @@ export function Login() {
     es: { title: "Iniciar sesión", subtitle: "Inicia sesión para acceder a tu organización y enviar documentaciones (recursos en la nube).", back: "← Volver al inicio", apiUrl: "URL de la API web", apiPlaceholder: "https://tu-api.ejemplo.com", email: "Correo electrónico", password: "Contraseña", submit: "Entrar", submitting: "Entrando…", cancel: "Cancelar", errors: { api: "Informa la URL de la API web.", credentials: "Correo y contraseña son obligatorios.", login: "Error al iniciar sesión.", connection: "Error de conexión. Verifica la URL de la API." } },
   }[language];
 
-  const [webApiUrl, setWebApiUrl] = useState("");
+  const [webApiUrl, setWebApiUrl] = useState(DEFAULT_HUB_API_URL);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -21,7 +25,19 @@ export function Login() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    apiFetch(`${API}/web_auth`).then((r) => r.json()).then((d) => d.web_api_url && setWebApiUrl(d.web_api_url)).catch(() => {});
+    fetchHubConfig()
+      .then((config) => {
+        if (config.web_api_url) setWebApiUrl(config.web_api_url);
+        else if (DEFAULT_HUB_API_URL) setWebApiUrl(DEFAULT_HUB_API_URL);
+      })
+      .catch(() => {
+        apiFetch(`${API}/web_auth`)
+          .then((r) => r.json())
+          .then((d) => {
+            if (d.web_api_url) setWebApiUrl(d.web_api_url);
+          })
+          .catch(() => {});
+      });
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -32,25 +48,17 @@ export function Login() {
     setLoading(true);
     try {
       const base = webApiUrl.replace(/\/$/, "");
-      const res = await fetch(`${base}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        setError(err.detail || copy.errors.login);
-        return;
-      }
-      const data = await res.json();
+      const client = new HubClient(base);
+      const data = await client.login(email, password);
+      await saveHubConfig({ web_api_url: base, token: data.access_token });
       await apiFetch(`${API}/web_auth`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ web_api_url: base, token: data.access_token }),
       });
       navigate("/organization", { replace: true });
-    } catch {
-      setError(copy.errors.connection);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : copy.errors.connection);
     } finally {
       setLoading(false);
     }

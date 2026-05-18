@@ -16,6 +16,33 @@
   box-shadow: var(--shadow-subtle), 0 0 0 1px rgba(0, 128, 128, 0.06);
 }
 
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.badgeMuted {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--fill-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--fg-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.connectedText {
+  margin: 0;
+  color: var(--fg-secondary);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
 .badge {
   display: inline-flex;
   width: fit-content;

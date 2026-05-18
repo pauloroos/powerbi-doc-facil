@@ -143,6 +143,7 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "api_key_missing_openai": "[ERRO] API Key da OpenAI não configurada.",
             "api_key_missing_claude": "[ERRO] API Key da Anthropic não configurada.",
             "api_key_missing_openrouter": "[ERRO] API Key do OpenRouter não configurada.",
+            "api_key_missing_nvidia": "[ERRO] API Key da NVIDIA não configurada.",
             "base_url_missing_local": "[ERRO] URL base do LLM local não configurada (ex.: http://localhost:11434/v1 para Ollama).",
             "model_id_missing_local": "[ERRO] model_id do LLM local não configurado.",
             "csv_missing": "[ERRO] Arquivos CSV não encontrados. Descrição não gerada.",
@@ -154,6 +155,7 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "openai_generate_error": "[ERRO] Erro OpenAI: {error}",
             "claude_generate_error": "[ERRO] Erro Claude: {error}",
             "openrouter_generate_error": "[ERRO] Erro OpenRouter: {error}",
+            "nvidia_generate_error": "[ERRO] Erro NVIDIA: {error}",
             "local_generate_error": "[ERRO] Erro LLM local: {error}",
         },
         "process": {
@@ -299,6 +301,7 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "api_key_missing_openai": "[ERRO] OpenAI API key is not configured.",
             "api_key_missing_claude": "[ERRO] Anthropic API key is not configured.",
             "api_key_missing_openrouter": "[ERRO] OpenRouter API key is not configured.",
+            "api_key_missing_nvidia": "[ERRO] NVIDIA API key is not configured.",
             "base_url_missing_local": "[ERRO] Local LLM base URL is not configured (for example: http://localhost:11434/v1 for Ollama).",
             "model_id_missing_local": "[ERRO] Local LLM model_id is not configured.",
             "csv_missing": "[ERRO] CSV files were not found. Description was not generated.",
@@ -310,6 +313,7 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "openai_generate_error": "[ERRO] OpenAI error: {error}",
             "claude_generate_error": "[ERRO] Claude error: {error}",
             "openrouter_generate_error": "[ERRO] OpenRouter error: {error}",
+            "nvidia_generate_error": "[ERRO] NVIDIA error: {error}",
             "local_generate_error": "[ERRO] Local LLM error: {error}",
         },
         "process": {
@@ -455,6 +459,7 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "api_key_missing_openai": "[ERRO] La API Key de OpenAI no está configurada.",
             "api_key_missing_claude": "[ERRO] La API Key de Anthropic no está configurada.",
             "api_key_missing_openrouter": "[ERRO] La API Key de OpenRouter no está configurada.",
+            "api_key_missing_nvidia": "[ERRO] La API Key de NVIDIA no está configurada.",
             "base_url_missing_local": "[ERRO] La URL base del LLM local no está configurada (por ejemplo: http://localhost:11434/v1 para Ollama).",
             "model_id_missing_local": "[ERRO] El model_id del LLM local no está configurado.",
             "csv_missing": "[ERRO] No se encontraron los archivos CSV. No se generó la descripción.",
@@ -466,6 +471,7 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
             "openai_generate_error": "[ERRO] Error de OpenAI: {error}",
             "claude_generate_error": "[ERRO] Error de Claude: {error}",
             "openrouter_generate_error": "[ERRO] Error de OpenRouter: {error}",
+            "nvidia_generate_error": "[ERRO] Error de NVIDIA: {error}",
             "local_generate_error": "[ERRO] Error del LLM local: {error}",
         },
         "process": {

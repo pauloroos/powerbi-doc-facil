@@ -30,6 +30,7 @@ const providerUrls: Record<string, string> = {
   openai: "https://platform.openai.com/api-keys",
   claude: "https://console.anthropic.com/settings/keys",
   openrouter: "https://openrouter.ai/keys",
+  nvidia: "https://build.nvidia.com/",
   local: "",
 };
 
@@ -89,6 +90,7 @@ export function Providers() {
         openai: "OpenAI",
         claude: "Claude (Anthropic)",
         openrouter: "OpenRouter",
+        nvidia: "NVIDIA NIM",
         local: "LLM local (Ollama/LM Studio)",
       },
       placeholders: {
@@ -162,6 +164,7 @@ export function Providers() {
         openai: "OpenAI",
         claude: "Claude (Anthropic)",
         openrouter: "OpenRouter",
+        nvidia: "NVIDIA NIM",
         local: "Local LLM (Ollama/LM Studio)",
       },
       placeholders: {
@@ -235,6 +238,7 @@ export function Providers() {
         openai: "OpenAI",
         claude: "Claude (Anthropic)",
         openrouter: "OpenRouter",
+        nvidia: "NVIDIA NIM",
         local: "LLM local (Ollama/LM Studio)",
       },
       placeholders: {

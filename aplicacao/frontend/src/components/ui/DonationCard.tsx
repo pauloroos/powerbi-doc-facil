@@ -1,12 +1,16 @@
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "./Button";
 import { openExternalUrl } from "../../desktop-api";
 import styles from "./DonationCard.module.css";
 import { useI18n } from "../../i18n";
+import { getCachedContributors, syncPublicManifest, type Contributor, type ContributorTier } from "../../lib/publicManifest";
 
 interface DonationCardProps {
   open: boolean;
   onClose: () => void;
 }
+
+type DonationTab = "support" | "credits";
 
 const urls = {
   apoiaSe: {
@@ -21,14 +25,44 @@ const urls = {
 
 const abacatePayUrl = "https://abacatepay.com/";
 
+const TIER_ORDER: ContributorTier[] = ["maintainer", "supporter", "coffee"];
+
+async function getCurrentAppVersion(): Promise<string> {
+  try {
+    const appInfo = await window.electronAPI?.getAppInfo?.();
+    return appInfo?.version || import.meta.env.VITE_APP_VERSION;
+  } catch {
+    return import.meta.env.VITE_APP_VERSION;
+  }
+}
+
+function groupContributors(contributors: Contributor[], tierLabels: Record<ContributorTier, string>) {
+  return TIER_ORDER.map((tier) => ({
+    tier,
+    label: tierLabels[tier],
+    items: contributors.filter((c) => c.tier === tier),
+  })).filter((group) => group.items.length > 0);
+}
+
 export function DonationCard({ open, onClose }: DonationCardProps) {
   const { language } = useI18n();
+  const [activeTab, setActiveTab] = useState<DonationTab>("support");
+  const [contributors, setContributors] = useState<Contributor[]>(() => getCachedContributors());
+  const [creditsLoading, setCreditsLoading] = useState(false);
 
   const copy = {
     "pt-BR": {
       title: "Apoie o Power BI Doc Fácil",
       subtitle:
         "Sua contribuição ajuda a manter a ferramenta ativa, evoluindo e chegando a mais pessoas. Os mesmos canais estão no app desktop.",
+      tabSupport: "Apoiar",
+      tabCredits: "Créditos",
+      creditsIntro: "Agradecemos a quem apoia o projeto. A lista é atualizada periodicamente a partir do repositório público de releases.",
+      creditsEmpty: "Ainda não há nomes na lista ou a sincronização não foi concluída. Tente novamente em alguns instantes.",
+      creditsLoading: "Atualizando lista de créditos…",
+      tierMaintainer: "Mantenedores",
+      tierSupporter: "Apoiadores",
+      tierCoffee: "Café pro Dev",
       closeAria: "Fechar modal de apoio",
       contribute: "Contribuir",
       officialSite: "Conhecer o site oficial",
@@ -61,6 +95,14 @@ export function DonationCard({ open, onClose }: DonationCardProps) {
       title: "Support Power BI Doc Facil",
       subtitle:
         "Your contribution helps keep the tool active and evolving. The same options are available in the desktop app.",
+      tabSupport: "Support",
+      tabCredits: "Credits",
+      creditsIntro: "Thank you to everyone who supports the project. The list is updated periodically from the public releases repository.",
+      creditsEmpty: "No names on the list yet, or sync has not finished. Try again in a moment.",
+      creditsLoading: "Updating credits list…",
+      tierMaintainer: "Maintainers",
+      tierSupporter: "Supporters",
+      tierCoffee: "Coffee for Dev",
       closeAria: "Close support dialog",
       contribute: "Contribute",
       officialSite: "Visit the official site",
@@ -93,6 +135,14 @@ export function DonationCard({ open, onClose }: DonationCardProps) {
       title: "Apoya Power BI Doc Facil",
       subtitle:
         "Tu contribución ayuda a mantener la herramienta activa, evolucionando y llegando a más personas. Los mismos canales están en la app de escritorio.",
+      tabSupport: "Apoyar",
+      tabCredits: "Créditos",
+      creditsIntro: "Agradecemos a quienes apoyan el proyecto. La lista se actualiza periódicamente desde el repositorio público de releases.",
+      creditsEmpty: "Aún no hay nombres en la lista o la sincronización no terminó. Intenta de nuevo en unos instantes.",
+      creditsLoading: "Actualizando lista de créditos…",
+      tierMaintainer: "Mantenedores",
+      tierSupporter: "Apoyadores",
+      tierCoffee: "Café para Dev",
       closeAria: "Cerrar diálogo de apoyo",
       contribute: "Contribuir",
       officialSite: "Conocer el sitio oficial",
@@ -123,6 +173,42 @@ export function DonationCard({ open, onClose }: DonationCardProps) {
     },
   }[language];
 
+  const tierLabels = useMemo(
+    () => ({
+      maintainer: copy.tierMaintainer,
+      supporter: copy.tierSupporter,
+      coffee: copy.tierCoffee,
+    }),
+    [copy]
+  );
+
+  const contributorGroups = useMemo(
+    () => groupContributors(contributors, tierLabels),
+    [contributors, tierLabels]
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setContributors(getCachedContributors());
+    let cancelled = false;
+    setCreditsLoading(true);
+    (async () => {
+      const version = await getCurrentAppVersion();
+      await syncPublicManifest(version);
+      if (!cancelled) {
+        setContributors(getCachedContributors());
+        setCreditsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) setActiveTab("support");
+  }, [open]);
+
   if (!open) return null;
 
   return (
@@ -139,77 +225,130 @@ export function DonationCard({ open, onClose }: DonationCardProps) {
           </button>
         </div>
 
-        <section className={styles.apoiaSection} aria-labelledby="donation-apoia-heading">
-          <h3 id="donation-apoia-heading" className={styles.sectionHeading}>
-            {copy.apoiaHeading}
-          </h3>
-          <p className={styles.sectionIntro}>{copy.apoiaIntro}</p>
-          <div className={styles.apoiaGrid}>
-            <div className={styles.apoiaCard}>
-              <div>
-                <div className={styles.apoiaHeadline}>{copy.metaGeralTitle}</div>
-                <p className={styles.apoiaPlatformHint}>{copy.platformApoia}</p>
-              </div>
-              <p className={styles.apoiaDescription}>{copy.metaGeralDesc}</p>
-              <Button
-                size="small"
-                variant="secondary"
-                className={styles.apoiaButton}
-                onClick={() => openExternalUrl(urls.apoiaSe.metaGeral)}
-              >
-                {copy.openCampaign} ↗
-              </Button>
-            </div>
-            <div className={styles.apoiaCard}>
-              <div>
-                <div className={styles.apoiaHeadline}>{copy.metaMensalTitle}</div>
-                <p className={styles.apoiaPlatformHint}>{copy.platformApoia}</p>
-              </div>
-              <p className={styles.apoiaDescription}>{copy.metaMensalDesc}</p>
-              <Button
-                size="small"
-                variant="secondary"
-                className={styles.apoiaButton}
-                onClick={() => openExternalUrl(urls.apoiaSe.metaMensal)}
-              >
-                {copy.openCampaign} ↗
-              </Button>
-            </div>
-          </div>
-        </section>
-
-        <section className={styles.oneTimeSection} aria-labelledby="donation-onetime-heading">
-          <h3 id="donation-onetime-heading" className={styles.sectionHeading}>
-            {copy.oneTimeHeading}
-          </h3>
-          <p className={styles.sectionIntro}>{copy.oneTimeIntro}</p>
-          <div className={styles.optionGrid}>
-            {copy.options.map((option) => (
-              <div key={option.id} className={styles.optionCard}>
-                <div className={styles.optionTop}>
-                  <div className={styles.amount}>{option.amount}</div>
-                  <div className={styles.methods}>{option.methods}</div>
-                </div>
-                <div className={styles.optionTitle}>{option.title}</div>
-                <p className={styles.optionDescription}>{option.description}</p>
-                {"benefit" in option && option.benefit && <p className={styles.optionBenefit}>{option.benefit}</p>}
-                <Button size="small" variant="secondary" className={styles.optionButton} onClick={() => openExternalUrl(urls[option.id as "coffee" | "supporter" | "maintainer" | "pix"])}>
-                  {copy.contribute}
-                </Button>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <div className={styles.disclaimerBlock}>
-          <p className={styles.disclaimer}>
-            {copy.disclaimer}{" "}
-            <button type="button" className={styles.inlineLink} onClick={() => openExternalUrl(abacatePayUrl)}>
-              {copy.officialSite}
-            </button>
-          </p>
-          <p className={styles.disclaimerFollow}>{copy.maintainerReceiptNote}</p>
+        <div className={styles.tabBar} role="tablist" aria-label={copy.title}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "support"}
+            className={activeTab === "support" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+            onClick={() => setActiveTab("support")}
+          >
+            {copy.tabSupport}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "credits"}
+            className={activeTab === "credits" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+            onClick={() => setActiveTab("credits")}
+          >
+            {copy.tabCredits}
+          </button>
         </div>
+
+        {activeTab === "support" ? (
+          <>
+            <section className={styles.apoiaSection} aria-labelledby="donation-apoia-heading">
+              <h3 id="donation-apoia-heading" className={styles.sectionHeading}>
+                {copy.apoiaHeading}
+              </h3>
+              <p className={styles.sectionIntro}>{copy.apoiaIntro}</p>
+              <div className={styles.apoiaGrid}>
+                <div className={styles.apoiaCard}>
+                  <div>
+                    <div className={styles.apoiaHeadline}>{copy.metaGeralTitle}</div>
+                    <p className={styles.apoiaPlatformHint}>{copy.platformApoia}</p>
+                  </div>
+                  <p className={styles.apoiaDescription}>{copy.metaGeralDesc}</p>
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    className={styles.apoiaButton}
+                    onClick={() => openExternalUrl(urls.apoiaSe.metaGeral)}
+                  >
+                    {copy.openCampaign} ↗
+                  </Button>
+                </div>
+                <div className={styles.apoiaCard}>
+                  <div>
+                    <div className={styles.apoiaHeadline}>{copy.metaMensalTitle}</div>
+                    <p className={styles.apoiaPlatformHint}>{copy.platformApoia}</p>
+                  </div>
+                  <p className={styles.apoiaDescription}>{copy.metaMensalDesc}</p>
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    className={styles.apoiaButton}
+                    onClick={() => openExternalUrl(urls.apoiaSe.metaMensal)}
+                  >
+                    {copy.openCampaign} ↗
+                  </Button>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.oneTimeSection} aria-labelledby="donation-onetime-heading">
+              <h3 id="donation-onetime-heading" className={styles.sectionHeading}>
+                {copy.oneTimeHeading}
+              </h3>
+              <p className={styles.sectionIntro}>{copy.oneTimeIntro}</p>
+              <div className={styles.optionGrid}>
+                {copy.options.map((option) => (
+                  <div key={option.id} className={styles.optionCard}>
+                    <div className={styles.optionTop}>
+                      <div className={styles.amount}>{option.amount}</div>
+                      <div className={styles.methods}>{option.methods}</div>
+                    </div>
+                    <div className={styles.optionTitle}>{option.title}</div>
+                    <p className={styles.optionDescription}>{option.description}</p>
+                    {"benefit" in option && option.benefit && <p className={styles.optionBenefit}>{option.benefit}</p>}
+                    <Button size="small" variant="secondary" className={styles.optionButton} onClick={() => openExternalUrl(urls[option.id as "coffee" | "supporter" | "maintainer" | "pix"])}>
+                      {copy.contribute}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className={styles.disclaimerBlock}>
+              <p className={styles.disclaimer}>
+                {copy.disclaimer}{" "}
+                <button type="button" className={styles.inlineLink} onClick={() => openExternalUrl(abacatePayUrl)}>
+                  {copy.officialSite}
+                </button>
+              </p>
+              <p className={styles.disclaimerFollow}>{copy.maintainerReceiptNote}</p>
+            </div>
+          </>
+        ) : (
+          <section className={styles.creditsSection} aria-labelledby="donation-credits-heading">
+            <h3 id="donation-credits-heading" className={styles.sectionHeading}>
+              {copy.tabCredits}
+            </h3>
+            <p className={styles.sectionIntro}>{copy.creditsIntro}</p>
+            {creditsLoading && contributorGroups.length === 0 ? (
+              <p className={styles.creditsStatus}>{copy.creditsLoading}</p>
+            ) : contributorGroups.length === 0 ? (
+              <p className={styles.creditsStatus}>{copy.creditsEmpty}</p>
+            ) : (
+              <div className={styles.creditsGroups}>
+                {contributorGroups.map((group) => (
+                  <div key={group.tier} className={styles.creditsGroup}>
+                    <h4 className={styles.creditsGroupTitle}>{group.label}</h4>
+                    <ul className={styles.creditsList}>
+                      {group.items.map((person) => (
+                        <li key={`${group.tier}-${person.name}`} className={styles.creditsItem}>
+                          <span className={styles.creditsName}>{person.name}</span>
+                          {person.since ? <span className={styles.creditsSince}>{person.since}</span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

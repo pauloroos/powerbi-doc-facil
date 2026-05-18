@@ -148,6 +148,10 @@ def get_web_auth_path() -> str:
     return os.path.join(get_user_data_dir(), "web_auth.json")
 
 
+def get_hub_sync_queue_path() -> str:
+    return os.path.join(get_user_data_dir(), "hub_sync_queue.json")
+
+
 def _find_pbidesktop_from_registry() -> str:
     """Tenta obter o caminho do instalador clássico via registo de desinstalação (Windows)."""
     if sys.platform != "win32" or not winreg:

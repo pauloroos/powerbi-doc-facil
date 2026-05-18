@@ -3,79 +3,91 @@
   "transcripts": {
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\0656c0d4-a3e5-4264-a204-7a3781ec15a0\\0656c0d4-a3e5-4264-a204-7a3781ec15a0.jsonl": {
       "mtimeMs": 1777692012080,
-      "lastProcessedAt": "2026-05-03T20:10:05Z"
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\0875e0ae-3dca-4364-8c9e-c3eea932e582\\0875e0ae-3dca-4364-8c9e-c3eea932e582.jsonl": {
       "mtimeMs": 1777520283325,
-      "lastProcessedAt": "2026-05-01T19:58:42Z"
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
+    },
+    "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\088cdf29-709d-4de1-9f6c-b0455af9c920\\088cdf29-709d-4de1-9f6c-b0455af9c920.jsonl": {
+      "mtimeMs": 1779106467827,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
+    },
+    "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\088cdf29-709d-4de1-9f6c-b0455af9c920\\subagents\\5124bc0b-2c0c-4e7b-99a1-5912498d25fa.jsonl": {
+      "mtimeMs": 1779106505490,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
+    },
+    "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\088cdf29-709d-4de1-9f6c-b0455af9c920\\subagents\\cdc1e4d5-ef14-474b-be8f-579cd0a42388.jsonl": {
+      "mtimeMs": 1779102990749,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\0d70620b-8ae5-4819-a597-b02e4a1f66f7\\0d70620b-8ae5-4819-a597-b02e4a1f66f7.jsonl": {
-      "mtimeMs": 1775105000220,
-      "lastProcessedAt": "2026-05-01T19:58:42Z"
+      "mtimeMs": 1775105000221,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\0d70620b-8ae5-4819-a597-b02e4a1f66f7\\subagents\\aaaf74d3-f3b5-49f3-8b7b-b2fa31c32480.jsonl": {
       "mtimeMs": 1775104984903,
-      "lastProcessedAt": "2026-05-02T03:00:36Z"
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\10a74e4f-c134-49b7-9a10-856b9e79a7cd\\10a74e4f-c134-49b7-9a10-856b9e79a7cd.jsonl": {
-      "mtimeMs": 1777693938311,
-      "lastProcessedAt": "2026-05-03T20:10:05Z"
+      "mtimeMs": 1777693938312,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\4f9c96bc-d901-4bab-a36c-39ae88084969\\4f9c96bc-d901-4bab-a36c-39ae88084969.jsonl": {
-      "mtimeMs": 1777692687056,
-      "lastProcessedAt": "2026-05-03T20:10:05Z"
+      "mtimeMs": 1777692687057,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\54122ebc-ad71-429b-ac1f-303d87ade585\\54122ebc-ad71-429b-ac1f-303d87ade585.jsonl": {
-      "mtimeMs": 1777838874749,
-      "lastProcessedAt": "2026-05-03T20:10:05Z"
+      "mtimeMs": 1777844487468,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\54122ebc-ad71-429b-ac1f-303d87ade585\\subagents\\2138dcfa-ea76-425d-8d26-eb7fdc602a18.jsonl": {
-      "mtimeMs": 1777838921604,
-      "lastProcessedAt": "2026-05-03T20:10:05Z"
+      "mtimeMs": 1777839027974,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\9dd74278-fd43-4660-9d9c-7d42f8a48466\\9dd74278-fd43-4660-9d9c-7d42f8a48466.jsonl": {
-      "mtimeMs": 1777666221569,
-      "lastProcessedAt": "2026-05-02T03:00:36Z"
+      "mtimeMs": 1777666221570,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\ad81e105-c090-42b9-8603-d41af9f4b1d7\\ad81e105-c090-42b9-8603-d41af9f4b1d7.jsonl": {
       "mtimeMs": 1777694946285,
-      "lastProcessedAt": "2026-05-03T20:10:05Z"
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\b1bf5395-eef3-4f18-a247-d13a1314c06b\\b1bf5395-eef3-4f18-a247-d13a1314c06b.jsonl": {
       "mtimeMs": 1777690889938,
-      "lastProcessedAt": "2026-05-03T20:10:05Z"
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\b1bf5395-eef3-4f18-a247-d13a1314c06b\\subagents\\886a85f7-8e8a-44a4-b09e-643c13fa952d.jsonl": {
-      "mtimeMs": 1777690854643,
-      "lastProcessedAt": "2026-05-03T20:10:05Z"
+      "mtimeMs": 1777690854644,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\b2360bde-a11d-476f-bd69-54b0eb3e1049\\b2360bde-a11d-476f-bd69-54b0eb3e1049.jsonl": {
-      "mtimeMs": 1777596037109,
-      "lastProcessedAt": "2026-05-01T19:58:42Z"
+      "mtimeMs": 1777596037110,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\b50e6196-45fc-49d9-864d-70104fb22ceb\\b50e6196-45fc-49d9-864d-70104fb22ceb.jsonl": {
-      "mtimeMs": 1777665553524,
-      "lastProcessedAt": "2026-05-01T19:58:42Z"
+      "mtimeMs": 1777665553525,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\b50e6196-45fc-49d9-864d-70104fb22ceb\\subagents\\8ba1b390-0f86-46e2-86ca-77b03a70cd88.jsonl": {
       "mtimeMs": 1777665546335,
-      "lastProcessedAt": "2026-05-02T03:00:36Z"
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\b67ffaa6-ca72-49d9-a427-b5c53c8aaf5d\\b67ffaa6-ca72-49d9-a427-b5c53c8aaf5d.jsonl": {
-      "mtimeMs": 1777659798273,
-      "lastProcessedAt": "2026-05-01T19:58:42Z"
+      "mtimeMs": 1777659798274,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\f3d0af24-e17f-455a-bbbc-d4867af8e0a0\\f3d0af24-e17f-455a-bbbc-d4867af8e0a0.jsonl": {
-      "mtimeMs": 1777649216532,
-      "lastProcessedAt": "2026-05-01T19:58:42Z"
+      "mtimeMs": 1777649216533,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\f3d0af24-e17f-455a-bbbc-d4867af8e0a0\\subagents\\bcd887a9-c51e-4bba-acb6-807442ea2a7b.jsonl": {
       "mtimeMs": 1777648039320,
-      "lastProcessedAt": "2026-05-02T03:00:36Z"
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     },
     "C:\\Users\\paulo\\.cursor\\projects\\e-DEV-powerbi-doc-facil\\agent-transcripts\\f468de70-c00a-4822-a572-f3c8fa634ba1\\f468de70-c00a-4822-a572-f3c8fa634ba1.jsonl": {
-      "mtimeMs": 1777658132334,
-      "lastProcessedAt": "2026-05-01T19:58:42Z"
+      "mtimeMs": 1777658132335,
+      "lastProcessedAt": "2026-05-18T12:16:16Z"
     }
   }
 }

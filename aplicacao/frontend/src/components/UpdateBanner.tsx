@@ -2,27 +2,11 @@ import { useEffect, useState } from "react";
 import { openExternalUrl } from "../desktop-api";
 import { useI18n } from "../i18n";
 import { Button } from "./ui";
-import { getReleaseUpdateInfo, isVersionNewer, type ReleaseUpdateInfo } from "../lib/version";
+import { syncPublicManifest } from "../lib/publicManifest";
+import type { ReleaseUpdateInfo } from "../lib/version";
 import styles from "./UpdateBanner.module.css";
 
-const RELEASE_API_URL =
-  "https://api.github.com/repos/pauloroos/powerbi-doc-facil-releases/releases/latest";
-const CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
-const LAST_CHECK_KEY = "pbiDocFacil.update.lastCheck";
-const CACHED_UPDATE_KEY = "pbiDocFacil.update.latest";
 const DISMISSED_VERSION_KEY = "pbiDocFacil.update.dismissedVersion";
-
-function getStoredUpdate(currentVersion: string): ReleaseUpdateInfo | null {
-  try {
-    const raw = localStorage.getItem(CACHED_UPDATE_KEY);
-    if (!raw) return null;
-    const info = JSON.parse(raw) as ReleaseUpdateInfo;
-    if (!info.version || !info.downloadUrl || !isVersionNewer(info.version, currentVersion)) return null;
-    return info;
-  } catch (_error) {
-    return null;
-  }
-}
 
 async function getCurrentAppVersion(): Promise<string> {
   try {
@@ -64,34 +48,14 @@ export function UpdateBanner() {
     async function checkForUpdate() {
       const currentVersion = await getCurrentAppVersion();
       const dismissedVersion = localStorage.getItem(DISMISSED_VERSION_KEY);
-      const lastCheck = Number(localStorage.getItem(LAST_CHECK_KEY) || 0);
-      const cachedUpdate = getStoredUpdate(currentVersion);
-
-      if (Date.now() - lastCheck < CHECK_INTERVAL_MS) {
-        if (!cancelled && cachedUpdate && cachedUpdate.version !== dismissedVersion) {
-          setUpdateInfo(cachedUpdate);
-        }
-        return;
-      }
 
       try {
-        localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
-        const response = await fetch(RELEASE_API_URL, {
-          headers: { Accept: "application/vnd.github+json" },
-        });
-        if (!response.ok) return;
-
-        const release = await response.json();
-        const nextUpdate = getReleaseUpdateInfo(release, currentVersion);
-        if (!nextUpdate) {
-          localStorage.removeItem(CACHED_UPDATE_KEY);
-          if (!cancelled) setUpdateInfo(null);
-          return;
-        }
-
-        localStorage.setItem(CACHED_UPDATE_KEY, JSON.stringify(nextUpdate));
-        if (!cancelled && nextUpdate.version !== dismissedVersion) {
-          setUpdateInfo(nextUpdate);
+        const { update } = await syncPublicManifest(currentVersion);
+        if (cancelled) return;
+        if (update && update.version !== dismissedVersion) {
+          setUpdateInfo(update);
+        } else {
+          setUpdateInfo(null);
         }
       } catch (_error) {
         // Sem ruído para o usuário: falha de rede só mantém o app como está.
