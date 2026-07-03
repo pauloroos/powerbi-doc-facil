@@ -5,6 +5,7 @@ web_auth.json
 
 # Python
 .venv/
+.venv.bak*/
 venv/
 __pycache__/
 *.py[cod]
@@ -30,6 +31,7 @@ stack-web/site/dist/
 
 # Aplicacao
 aplicacao/config.json
+aplicacao/doc_facil.db
 
 # Builds e artefatos gerados localmente (Electron, PyInstaller, instalador)
 aplicacao/dist/
@@ -45,6 +47,7 @@ aplicacao/graphviz-portable/**
 # IDE
 .idea/
 .vscode/
+.cursor/hooks/state/
 *.swp
 *.swo
 
@@ -54,3 +57,6 @@ Thumbs.db
 
 # Resultados de execução (opcional)
 Resultado/
+
+# Logs locais de build
+build-release.log
