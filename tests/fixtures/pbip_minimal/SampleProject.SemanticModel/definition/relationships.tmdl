@@ -1,0 +1,4 @@
+relationship vendas-clientes
+	fromColumn: Vendas.ID
+	toColumn: Clientes.ID
+	crossFilteringBehavior: bothDirections

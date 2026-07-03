@@ -141,12 +141,13 @@ class ExtractionEnginesTest(unittest.TestCase):
     def test_normalize_extraction_engine_defaults_invalid_values_to_pbixray(self):
         from core.extraction_engines import normalize_extraction_engine
 
-        self.assertEqual(normalize_extraction_engine(None), "pbixray")
-        self.assertEqual(normalize_extraction_engine(""), "pbixray")
+        self.assertEqual(normalize_extraction_engine(None), "auto")
+        self.assertEqual(normalize_extraction_engine(""), "auto")
         self.assertEqual(normalize_extraction_engine(" PBIXRAY "), "pbixray")
         self.assertEqual(normalize_extraction_engine("unknown"), "pbixray")
         self.assertEqual(normalize_extraction_engine("daxstudio"), "pbixray")
-        self.assertEqual(normalize_extraction_engine(" DAXSTUDIO "), "pbixray")
+        self.assertEqual(normalize_extraction_engine(" AUTO "), "auto")
+        self.assertEqual(normalize_extraction_engine("pbip"), "pbip")
 
     def test_build_pbixray_csv_frames_maps_required_doc_csvs(self):
         from core.extraction_engines import build_pbixray_csv_frames

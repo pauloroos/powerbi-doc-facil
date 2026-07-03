@@ -13,6 +13,7 @@ pbixray
 apsw
 kaitaistruct
 xpress9
+pbipinspect
 
 # IA
 google-genai

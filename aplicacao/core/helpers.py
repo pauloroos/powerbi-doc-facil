@@ -243,6 +243,8 @@ def _merge_defaults(data):
     merged = VALORES_PADRAO.copy()
     if isinstance(data, dict):
         for key in VALORES_PADRAO:
+            if key not in data:
+                continue
             value = data.get(key, "")
             if key == "default_extraction_engine":
                 merged[key] = normalize_extraction_engine(value if isinstance(value, str) else None)

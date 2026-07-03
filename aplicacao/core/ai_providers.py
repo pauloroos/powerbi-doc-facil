@@ -57,7 +57,19 @@ def _build_base_prompt(
     df_relationships = _read_csv_safe(os.path.join(pasta_arquivos, "relationships.csv"))
     df_partitions = _read_csv_safe(os.path.join(pasta_arquivos, "partitions.csv"))
     df_parameters = _read_csv_safe(os.path.join(pasta_arquivos, "parameters.csv"))
-    if df_columns is None or df_measures is None or df_relationships is None:
+    report_summary_text = ""
+    report_summary_path = os.path.join(pasta_arquivos, "report_summary.json")
+    if os.path.isfile(report_summary_path):
+        try:
+            with open(report_summary_path, "r", encoding="utf-8") as handle:
+                report_summary_text = json.dumps(json.load(handle), ensure_ascii=False, indent=2)
+        except Exception:
+            report_summary_text = ""
+    df_visuals = _read_csv_safe(os.path.join(pasta_arquivos, "visuals.csv"))
+
+    has_semantic = df_columns is not None and df_measures is not None and df_relationships is not None
+    has_report = bool(report_summary_text) or df_visuals is not None
+    if not has_semantic and not has_report:
         return ""
 
     mode = _normalize_context_mode(context_mode)
@@ -67,36 +79,49 @@ def _build_base_prompt(
         "relationships": 10,
         "sources": 8,
         "parameters": 10,
+        "visuals": 12,
     }
 
     tables_preview = _frame_preview(
         df_columns,
         ["tableName", "tableDescription", "name", "type", "expression"],
         None if limit is None else limit["tables"],
-    )
+    ) if df_columns is not None else ""
     measures_preview = _frame_preview(
         df_measures,
         ["tableName", "name", "expression", "description", "format"],
         None if limit is None else limit["measures"],
-    )
+    ) if df_measures is not None else ""
     rel_preview = _frame_preview(
         df_relationships,
         ["relationship", "from", "fromCardinality", "to", "toCardinality", "isActive", "isBidirectional"],
         None if limit is None else limit["relationships"],
-    )
+    ) if df_relationships is not None else ""
     sources_preview = _frame_preview(
         df_partitions,
         ["tableName", "description", "queryDefinition", "type"],
         None if limit is None else limit["sources"],
-    )
+    ) if df_partitions is not None else ""
     parameters_preview = _frame_preview(
         df_parameters,
         ["name", "expression", "description"],
         None if limit is None else limit["parameters"],
-    )
+    ) if df_parameters is not None else ""
+    visuals_preview = _frame_preview(
+        df_visuals,
+        ["page", "visual", "visualType", "title", "bindings"],
+        None if limit is None else limit["visuals"],
+    ) if df_visuals is not None else ""
 
     base = default_prompt or get_default_template(language)
-    return base.format(
+    report_block = ""
+    if report_summary_text or visuals_preview:
+        report_block = (
+            "\n\nRelatório (PBIR):\n"
+            f"{report_summary_text}\n\n"
+            f"Visuais (amostra):\n{visuals_preview}\n"
+        )
+    prompt = base.format(
         tables=tables_preview,
         measures=measures_preview,
         relationships=rel_preview,
@@ -105,6 +130,7 @@ def _build_base_prompt(
         context_mode=mode,
         extra_instructions=(extra_prompt or "").strip(),
     )
+    return prompt + report_block
 
 
 def generate(

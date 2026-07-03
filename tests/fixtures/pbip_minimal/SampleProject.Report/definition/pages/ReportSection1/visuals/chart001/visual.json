@@ -1,0 +1,63 @@
+{
+  "name": "chart001",
+  "position": {
+    "x": 40,
+    "y": 40,
+    "z": 0,
+    "height": 300,
+    "width": 500,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Clientes"
+                    }
+                  },
+                  "Property": "Nome"
+                }
+              },
+              "queryRef": "Clientes.Nome",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Vendas"
+                    }
+                  },
+                  "Property": "Receita"
+                }
+              },
+              "queryRef": "Vendas.Receita",
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "title": {
+      "text": {
+        "expr": {
+          "Literal": {
+            "Value": "'Receita por Cliente'"
+          }
+        }
+      }
+    }
+  }
+}

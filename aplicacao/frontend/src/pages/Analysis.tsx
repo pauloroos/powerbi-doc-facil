@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import {
   Cell,
@@ -884,15 +885,54 @@ function FilterDropdown({
   const [query, setQuery] = useState("");
   /** Quantas “páginas” de `pageSize` opções filtradas estão visíveis (rolagem até o fim aumenta). */
   const [visibleTier, setVisibleTier] = useState(1);
+  const [popoverStyle, setPopoverStyle] = useState<CSSProperties | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  const syncPopoverPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    setPopoverStyle({
+      top: rect.bottom + 6,
+      left: rect.left,
+      width: rect.width,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPopoverStyle(null);
+      return;
+    }
+    syncPopoverPosition();
+    window.addEventListener("resize", syncPopoverPosition);
+    window.addEventListener("scroll", syncPopoverPosition, true);
+    const trigger = triggerRef.current;
+    const resizeObserver =
+      trigger && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => syncPopoverPosition())
+        : null;
+    if (trigger && resizeObserver) {
+      resizeObserver.observe(trigger);
+    }
+    return () => {
+      window.removeEventListener("resize", syncPopoverPosition);
+      window.removeEventListener("scroll", syncPopoverPosition, true);
+      resizeObserver?.disconnect();
+    };
+  }, [open, syncPopoverPosition, options.length]);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-        setQuery("");
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || popoverRef.current?.contains(target)) {
+        return;
       }
+      setOpen(false);
+      setQuery("");
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -975,64 +1015,80 @@ function FilterDropdown({
     <div ref={rootRef} className={styles.filterDropdown}>
       <span className={styles.label}>{label}</span>
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         className={styles.filterTrigger}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => {
-          setOpen((current) => !current);
+          if (!open) {
+            const rect = triggerRef.current?.getBoundingClientRect();
+            if (rect) {
+              setPopoverStyle({
+                top: rect.bottom + 6,
+                left: rect.left,
+                width: rect.width,
+              });
+            }
+            setOpen(true);
+          } else {
+            setOpen(false);
+            setPopoverStyle(null);
+          }
           setQuery("");
         }}
       >
         <span>{selectedLabel || emptyLabel}</span>
         <span aria-hidden>v</span>
       </button>
-      {open && (
-        <div className={styles.filterPopover}>
-          <input
-            className={styles.input}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={searchPlaceholder}
-            autoFocus
-          />
-          <div
-            ref={listRef}
-            className={styles.filterList}
-            role="listbox"
-            aria-labelledby={id}
-            onScroll={onListScroll}
-          >
-            {displayedOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="option"
-                aria-selected={option.value === value}
-                className={[styles.filterOption, option.value === value ? styles.filterOptionSelected : ""].filter(Boolean).join(" ")}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                  setQuery("");
-                }}
-              >
-                {option.label}
-              </button>
-            ))}
-            {filteredOptions.length === 0 && <div className={styles.filterEmpty}>{emptyLabel}</div>}
-            {filteredOptions.length > 0 &&
-              (!queryTrim && (visibleTier * pageSize < filteredOptions.length || hasMoreRemote) ? (
-                <div ref={sentinelRef} className={styles.filterListSentinel} aria-hidden />
-              ) : null)}
-          </div>
-          {loadingMoreRemote ? (
-            <div className={styles.filterListFooter} aria-live="polite">
-              {loadMoreFooterLabel}
+      {open &&
+        createPortal(
+          <div ref={popoverRef} className={styles.filterPopover} style={popoverStyle ?? undefined}>
+            <input
+              className={styles.input}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={searchPlaceholder}
+              autoFocus
+            />
+            <div
+              ref={listRef}
+              className={styles.filterList}
+              role="listbox"
+              aria-labelledby={id}
+              onScroll={onListScroll}
+            >
+              {displayedOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={option.value === value}
+                  className={[styles.filterOption, option.value === value ? styles.filterOptionSelected : ""].filter(Boolean).join(" ")}
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                    setQuery("");
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
+              {filteredOptions.length === 0 && <div className={styles.filterEmpty}>{emptyLabel}</div>}
+              {filteredOptions.length > 0 &&
+                (!queryTrim && (visibleTier * pageSize < filteredOptions.length || hasMoreRemote) ? (
+                  <div ref={sentinelRef} className={styles.filterListSentinel} aria-hidden />
+                ) : null)}
             </div>
-          ) : null}
-        </div>
-      )}
+            {loadingMoreRemote ? (
+              <div className={styles.filterListFooter} aria-live="polite">
+                {loadMoreFooterLabel}
+              </div>
+            ) : null}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

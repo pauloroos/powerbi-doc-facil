@@ -1,0 +1,8 @@
+model SampleModel
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+
+annotation PBI_QueryOrder = ["Vendas"]
+
+ref table Vendas
+ref table Clientes

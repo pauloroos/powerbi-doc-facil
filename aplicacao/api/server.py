@@ -311,10 +311,10 @@ def run_process(
                 pass
             return
 
-        from core.pbi_extractor import processar_pbix
+        from core.pbi_extractor import processar_projetos
 
         processing_state["message"] = get_process_message("running", language)
-        result_metadata = processar_pbix(
+        result_metadata = processar_projetos(
             folder,
             use_ai=use_ai,
             provider_config_id=provider_config_id,

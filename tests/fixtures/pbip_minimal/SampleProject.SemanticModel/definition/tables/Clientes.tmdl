@@ -1,0 +1,29 @@
+table Clientes
+	lineageTag: clientes-table-001
+
+	column ID
+		dataType: int64
+		formatString: 0
+		lineageTag: clientes-id
+		summarizeBy: none
+		sourceColumn: ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Nome
+		dataType: string
+		lineageTag: clientes-nome
+		summarizeBy: none
+		sourceColumn: Nome
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Clientes = m
+		mode: import
+		source =
+				let
+				    Fonte = Table.FromRows({{1, "Alpha"}, {2, "Beta"}}, {"ID", "Nome"})
+				in
+				    Fonte
+
+		annotation PBI_ResultType = Table

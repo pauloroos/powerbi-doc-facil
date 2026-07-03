@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { Page, Card, Button } from "../components/ui";
 import { openExternalUrl } from "../desktop-api";
 import { useI18n } from "../i18n";
@@ -22,7 +21,6 @@ export function Organization() {
       connectedBadge: "Conta conectada",
       syncBadge: "Sincronização em breve",
       connectedText: "Você está autenticado na API web. O envio automático de documentação será habilitado em uma atualização futura.",
-      signIn: "Entrar na conta",
       heroTitle: "Escale a documentação do seu time com o Hub",
       description:
         "Gestão na nuvem, histórico de versões, fluxos de aprovação e um portal para o time encontrar a documentação — complementando o que você já faz no app desktop.",
@@ -42,7 +40,6 @@ export function Organization() {
       connectedBadge: "Account connected",
       syncBadge: "Sync coming soon",
       connectedText: "You are signed in to the web API. Automatic documentation upload will be enabled in a future update.",
-      signIn: "Sign in",
       heroTitle: "Scale your team's documentation with the Hub",
       description:
         "Cloud management, version history, approval workflows, and a portal for the team to find documentation — complementing what you already do in the desktop app.",
@@ -62,7 +59,6 @@ export function Organization() {
       connectedBadge: "Cuenta conectada",
       syncBadge: "Sincronización próximamente",
       connectedText: "Estás autenticado en la API web. El envío automático de documentación se habilitará en una actualización futura.",
-      signIn: "Iniciar sesión",
       heroTitle: "Escala la documentación de tu equipo con el Hub",
       description:
         "Gestión en la nube, historial de versiones, flujos de aprobación y un portal para que el equipo encuentre la documentación — complementando lo que ya haces en el escritorio.",
@@ -99,11 +95,6 @@ export function Organization() {
             <div className={styles.featureItem}><strong>{copy.portalTitle}</strong><span>{copy.portalText}</span></div>
           </div>
           <div className={styles.actions}>
-            {!connected ? (
-              <Link to="/login">
-                <Button>{copy.signIn}</Button>
-              </Link>
-            ) : null}
             <Button variant="secondary" onClick={() => openExternalUrl(HUB_SITE_URL)}>
               {copy.learnMore}
             </Button>

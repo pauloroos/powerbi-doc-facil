@@ -1,6 +1,6 @@
 # PowerBI Doc Fácil
 
-Sistema de geração de documentação técnica para arquivos `.pbix` do Power BI, com aplicativo desktop moderno e (opcional) recursos de gestão de documentação na nuvem.
+Sistema de geração de documentação técnica para arquivos `.pbix` e projetos Power BI (`.pbip`) do Power BI, com aplicativo desktop moderno e (opcional) recursos de gestão de documentação na nuvem.
 
 **Este projeto é um novo sistema.** A base de extração e documentação foi inspirada no projeto público [PowerBI-Doc-Builder](https://github.com/pauloroos/PowerBI-Doc-Builder). O repositório original permanece intacto e independente.
 
@@ -13,10 +13,10 @@ Sistema de geração de documentação técnica para arquivos `.pbix` do Power B
 
 ## Funcionalidades
 
-- Geração de documentação Word a partir de arquivos `.pbix` (local e offline)
+- Geração de documentação Word a partir de arquivos `.pbix` e projetos `.pbip` (local e offline)
 - Múltiplos provedores de IA (Google, OpenAI, Claude, OpenRouter, NVIDIA NIM, LLM local) com prompts personalizados
 - Modo "apenas metadados" (extração sem IA)
-- Extração padrão do modelo direto do `.pbix` (motor **pbixray**), sem abrir o Power BI Desktop
+- Extração padrão do modelo direto do `.pbix` (motor **pbixray**) ou de projetos `.pbip` (TMDL/TMSL + PBIR), sem abrir o Power BI Desktop
 - Configurações de logo e pasta de exportação; verificação de **Graphviz** (`dot`) para diagramas
 - Recursos na nuvem (organização, versões, aprovações, portal) via backend em `stack-web/backend/`
 

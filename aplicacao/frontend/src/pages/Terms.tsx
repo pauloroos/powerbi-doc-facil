@@ -25,14 +25,14 @@ export function Terms() {
         {
           title: "3. Uso permitido e restrições",
           paragraphs: [
-            "É permitido ao usuário instalar e utilizar o Software em seus próprios ambientes de trabalho, gerar documentação técnica a partir de arquivos .pbix sob sua titularidade ou autorização e customizar a documentação gerada para uso interno ou com seus clientes.",
+            "É permitido ao usuário instalar e utilizar o Software em seus próprios ambientes de trabalho, gerar documentação técnica a partir de arquivos .pbix e projetos Power BI (.pbip) sob sua titularidade ou autorização e customizar a documentação gerada para uso interno ou com seus clientes.",
             "Não é permitido revender, sublicenciar, alugar, ceder ou distribuir o Software, remover avisos de copyright ou referências ao autor e projetos de origem, realizar engenharia reversa além do que já é fornecido publicamente no repositório ou utilizar o Software para fins ilícitos ou em desacordo com leis aplicáveis.",
           ],
         },
         {
           title: "4. Documentação gerada e dados do usuário",
           paragraphs: [
-            "O Software processa arquivos .pbix e metadados dos modelos Power BI para gerar documentação técnica e diagramas.",
+            "O Software processa arquivos .pbix, projetos .pbip e metadados dos modelos Power BI para gerar documentação técnica e diagramas.",
             "Os dados de negócio presentes nos seus modelos permanecem sob sua exclusiva responsabilidade. Você é o único responsável por garantir que possui direitos e permissões para tratar tais dados, bem como por proteger informações confidenciais e sensíveis.",
           ],
         },
@@ -48,7 +48,7 @@ export function Terms() {
           title: "6. Isenção de garantias",
           paragraphs: [
             "O Software é fornecido \"no estado em que se encontra\" (\"as is\"), sem garantias de qualquer tipo, sejam expressas ou implícitas, incluindo, sem limitação, garantias de adequação a uma finalidade específica, ausência de falhas ou funcionamento ininterrupto.",
-            "Embora se busque manter a qualidade e estabilidade da ferramenta, não há garantia de que o Software estará sempre disponível, livre de erros ou compatível com todas as versões futuras do Power BI, formatos de arquivo .pbix, componentes externos (por exemplo Graphviz) ou outros componentes.",
+            "Embora se busque manter a qualidade e estabilidade da ferramenta, não há garantia de que o Software estará sempre disponível, livre de erros ou compatível com todas as versões futuras do Power BI, formatos de arquivo .pbix/.pbip, componentes externos (por exemplo Graphviz) ou outros componentes.",
           ],
         },
         {
@@ -107,14 +107,14 @@ export function Terms() {
         {
           title: "3. Permitted use and restrictions",
           paragraphs: [
-            "You may install and use the Software in your own environments, generate technical documentation from .pbix files that you own or are authorized to use, and customize the generated documentation for internal or client‑facing use.",
+            "You may install and use the Software in your own environments, generate technical documentation from .pbix files and Power BI projects (.pbip) that you own or are authorized to use, and customize the generated documentation for internal or client‑facing use.",
             "You may not resell, sublicense, rent, assign, or distribute the Software, remove copyright or attribution notices, perform reverse engineering beyond what is already publicly available in the repository, or use the Software for unlawful purposes or in violation of applicable laws.",
           ],
         },
         {
           title: "4. Generated documentation and user data",
           paragraphs: [
-            "The Software processes .pbix files and Power BI model metadata to generate technical documentation and diagrams.",
+            "The Software processes .pbix files, .pbip projects, and Power BI model metadata to generate technical documentation and diagrams.",
             "Business data contained in your models remains your sole responsibility. You are solely responsible for ensuring that you have the rights and permissions to process such data and for protecting confidential or sensitive information.",
           ],
         },
@@ -130,7 +130,7 @@ export function Terms() {
           title: "6. Disclaimer of warranties",
           paragraphs: [
             "The Software is provided \"as is\", without any kind of warranty, express or implied, including, without limitation, warranties of fitness for a particular purpose, absence of defects, or uninterrupted operation.",
-            "Although efforts are made to maintain quality and stability, there is no guarantee that the Software will always be available, error‑free, or compatible with all future versions of Power BI, .pbix file formats, external components (such as Graphviz), or other components.",
+            "Although efforts are made to maintain quality and stability, there is no guarantee that the Software will always be available, error‑free, or compatible with all future versions of Power BI, .pbix/.pbip file formats, external components (such as Graphviz), or other components.",
           ],
         },
         {
@@ -189,14 +189,14 @@ export function Terms() {
         {
           title: "3. Uso permitido y restricciones",
           paragraphs: [
-            "El usuario puede instalar y utilizar el Software en sus propios entornos de trabajo, generar documentación técnica a partir de archivos .pbix bajo su titularidad o autorización y personalizar la documentación generada para uso interno o con sus clientes.",
+            "El usuario puede instalar y utilizar el Software en sus propios entornos de trabajo, generar documentación técnica a partir de archivos .pbix y proyectos Power BI (.pbip) bajo su titularidad o autorización y personalizar la documentación generada para uso interno o con sus clientes.",
             "No está permitido revender, sublicenciar, alquilar, ceder o distribuir el Software, eliminar avisos de copyright o referencias al autor y proyectos de origen, realizar ingeniería inversa más allá de lo que ya está disponible públicamente en el repositorio o utilizar el Software con fines ilícitos o en desacuerdo con las leyes aplicables.",
           ],
         },
         {
           title: "4. Documentación generada y datos del usuario",
           paragraphs: [
-            "El Software procesa archivos .pbix y metadatos de los modelos de Power BI para generar documentación técnica y diagramas.",
+            "El Software procesa archivos .pbix, proyectos .pbip y metadatos de los modelos de Power BI para generar documentación técnica y diagramas.",
             "Los datos de negocio presentes en tus modelos permanecen bajo tu exclusiva responsabilidad. Eres el único responsable de garantizar que tienes derechos y permisos para tratar dichos datos, así como de proteger la información confidencial o sensible.",
           ],
         },
@@ -212,7 +212,7 @@ export function Terms() {
           title: "6. Exclusión de garantías",
           paragraphs: [
             "El Software se proporciona \"tal cual\" (\"as is\"), sin garantías de ningún tipo, ya sean expresas o implícitas, incluidas, entre otras, las garantías de idoneidad para un fin específico, ausencia de fallos o funcionamiento ininterrumpido.",
-            "Aunque se procura mantener la calidad y estabilidad de la herramienta, no se garantiza que el Software esté siempre disponible, libre de errores o sea compatible con todas las versiones futuras de Power BI, formatos de archivo .pbix, componentes externos (por ejemplo Graphviz) u otros componentes.",
+            "Aunque se procura mantener la calidad y estabilidad de la herramienta, no se garantiza que el Software esté siempre disponible, libre de errores o sea compatible con todas las versiones futuras de Power BI, formatos de archivo .pbix/.pbip, componentes externos (por ejemplo Graphviz) u otros componentes.",
           ],
         },
         {

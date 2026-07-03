@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-07-02T22:00:00Z",
+  "app": {
+    "latest_version": "1.2.0",
+    "download_url": "https://github.com/pauloroos/powerbi-doc-facil-releases/releases/download/v1.2.0/Power-BI-Doc-Facil-Setup-1.2.0.exe",
+    "release_page_url": "https://github.com/pauloroos/powerbi-doc-facil-releases/releases/tag/v1.2.0",
+    "release_notes": "Suporte a projetos PBIP (modelo TMDL + relatório PBIR); relatório HTML interativo além do Word; correções de UI (Organização, Ajuda, Análises fullscreen)."
+  },
+  "contributors": [
+    { "name": "Lucas Ferraioli Curti", "tier": "maintainer", "since": "2026-05" }
+  ]
+}

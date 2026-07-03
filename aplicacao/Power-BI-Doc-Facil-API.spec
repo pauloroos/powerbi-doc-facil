@@ -74,6 +74,7 @@ _pbixray_hiddenimports = (
     collect_submodules('pbixray')
     + collect_submodules('kaitaistruct')
 )
+_pbip_hiddenimports = collect_submodules('pbipinspect')
 
 a = Analysis(
     ['run_api.py'],
@@ -90,7 +91,7 @@ a = Analysis(
         'uvicorn.protocols', 'uvicorn.protocols.http', 'uvicorn.protocols.http.auto',
         'uvicorn.protocols.websockets', 'uvicorn.protocols.websockets.auto',
         'apsw', 'xpress9',
-    ] + _pbixray_hiddenimports,
+    ] + _pbixray_hiddenimports + _pbip_hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

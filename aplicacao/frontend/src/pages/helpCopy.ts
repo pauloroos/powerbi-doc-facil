@@ -192,9 +192,18 @@ export const HELP_COPY: Record<HelpLang, HelpPageCopy> = {
       },
       {
         id: "faq-sem-pbix",
-        question: 'Por que aparece erro de "pasta sem PBIX"?',
+        question: 'Por que aparece erro de "pasta sem fontes"?',
         answerParagraphs: [
-          "A pasta que você escolheu em Gerar Doc precisa conter pelo menos um arquivo com extensão .pbix (não basta ter subpastas vazias ou só outros tipos de arquivo). Confira o caminho e tente de novo.",
+          "A pasta escolhida em Gerar Doc precisa conter pelo menos um arquivo .pbix ou um projeto Power BI (.pbip / pastas .Report e .SemanticModel). Subpastas vazias ou só outros tipos de arquivo não bastam. Confira o caminho e tente de novo.",
+        ],
+      },
+      {
+        id: "faq-pbip-oque",
+        question: "O que é um projeto .pbip?",
+        answerParagraphs: [
+          "É o formato de projeto do Power BI em que o modelo semântico e o relatório ficam em pastas separadas (TMDL/TMSL + PBIR), em arquivos de texto. Não é preciso ter o Power BI Desktop aberto: o Doc Fácil lê as pastas direto do disco.",
+          "Selecione a pasta raiz do projeto (onde está o .pbip ou as pastas .Report e .SemanticModel) ou uma pasta pai que contenha um ou mais projetos — inclusive dentro de subpastas.",
+          "Projetos com live connection podem ter só a pasta .Report — nesse caso a documentação cobre o relatório e avisa que o modelo local não está disponível.",
         ],
       },
       {
@@ -397,9 +406,18 @@ export const HELP_COPY: Record<HelpLang, HelpPageCopy> = {
       },
       {
         id: "faq-sem-pbix",
-        question: 'Why do I see a "folder has no PBIX" error?',
+        question: 'Why do I see a "folder has no sources" error?',
         answerParagraphs: [
-          "The folder you chose in Generate Doc must contain at least one file ending in .pbix — empty subfolders or only other file types are not enough. Check the path and try again.",
+          "The folder you chose in Generate Doc must contain at least one .pbix file or a Power BI project (.pbip / .Report and .SemanticModel folders). Empty subfolders or only other file types are not enough. Check the path and try again.",
+        ],
+      },
+      {
+        id: "faq-pbip-oque",
+        question: "What is a .pbip project?",
+        answerParagraphs: [
+          "It is the Power BI project format where the semantic model and report live in separate folders (TMDL/TMSL + PBIR) as text files. Power BI Desktop does not need to be open — Doc Facil reads the folders directly from disk.",
+          "Select the project root folder (where the .pbip file or .Report and .SemanticModel folders are) or a parent folder containing one or more projects, including inside subfolders.",
+          "Live connection projects may only have a .Report folder — documentation will cover the report and note that no local model is available.",
         ],
       },
       {
@@ -602,9 +620,18 @@ export const HELP_COPY: Record<HelpLang, HelpPageCopy> = {
       },
       {
         id: "faq-sem-pbix",
-        question: '¿Por qué aparece error de "carpeta sin PBIX"?',
+        question: '¿Por qué aparece error de "carpeta sin fuentes"?',
         answerParagraphs: [
-          "La carpeta elegida en Generar Doc debe contener al menos un archivo con extensión .pbix — no bastan subcarpetas vacías u otros tipos de archivo. Revise la ruta e intente de nuevo.",
+          "La carpeta elegida en Generar Doc debe contener al menos un archivo .pbix o un proyecto Power BI (.pbip / carpetas .Report y .SemanticModel). Subcarpetas vacías u otros tipos de archivo no bastan. Revise la ruta e intente de nuevo.",
+        ],
+      },
+      {
+        id: "faq-pbip-oque",
+        question: "¿Qué es un proyecto .pbip?",
+        answerParagraphs: [
+          "Es el formato de proyecto de Power BI en el que el modelo semántico y el informe están en carpetas separadas (TMDL/TMSL + PBIR) como archivos de texto. No hace falta tener Power BI Desktop abierto: Doc Facil lee las carpetas directamente del disco.",
+          "Seleccione la carpeta raíz del proyecto (donde está el .pbip o las carpetas .Report y .SemanticModel) o una carpeta padre con uno o más proyectos, incluso dentro de subcarpetas.",
+          "Los proyectos con live connection pueden tener solo la carpeta .Report — la documentación cubrirá el informe e indicará que no hay modelo local disponible.",
         ],
       },
       {

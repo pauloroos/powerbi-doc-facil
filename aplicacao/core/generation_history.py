@@ -96,6 +96,11 @@ def init_db() -> None:
                 conn.commit()
             except sqlite3.OperationalError:
                 pass  # coluna já existe
+        try:
+            conn.execute("ALTER TABLE generation_run_datasets ADD COLUMN source_type TEXT")
+            conn.commit()
+        except sqlite3.OperationalError:
+            pass
         conn.commit()
     finally:
         conn.close()
@@ -179,12 +184,23 @@ def _coerce_optional_float(value: Any) -> Optional[float]:
     return result
 
 
-def _recent_run_file_label(folder: Optional[str], dataset_names_raw: Optional[str], datasets_count: int) -> str:
+def _recent_run_file_label(
+    folder: Optional[str],
+    dataset_names_raw: Optional[str],
+    datasets_count: int,
+    source_types_raw: Optional[str] = None,
+) -> str:
     dataset_names = [name.strip() for name in (dataset_names_raw or "").split("||") if name and name.strip()]
+    source_types = [token.strip() for token in (source_types_raw or "").split("||") if token and token.strip()]
     if dataset_names:
+        primary_ext = (source_types[0] if source_types else "pbix").lower()
+        if primary_ext not in {"pbix", "pbip"}:
+            primary_ext = "pbix"
         if len(dataset_names) == 1:
-            return f"{dataset_names[0]}.pbix"
-        return f"{dataset_names[0]}.pbix +{len(dataset_names) - 1}"
+            return f"{dataset_names[0]}.{primary_ext}"
+        unique_types = {((source_types[idx] if idx < len(source_types) else "pbix") or "pbix").lower() for idx in range(len(dataset_names))}
+        suffix_ext = "pbip" if unique_types == {"pbip"} else ("pbix" if unique_types == {"pbix"} else "pbip")
+        return f"{dataset_names[0]}.{suffix_ext} +{len(dataset_names) - 1}"
 
     folder_name = os.path.basename((folder or "").rstrip("\\/"))
     if folder_name:
@@ -247,7 +263,13 @@ _SQL_SUCCESSFUL_RUN_DETAIL = """
             FROM generation_run_datasets d
             WHERE d.run_id = r.id
             ORDER BY d.id
-        ) AS dataset_doc_seconds
+        ) AS dataset_doc_seconds,
+        (
+            SELECT GROUP_CONCAT(COALESCE(d.source_type, 'pbix'), '||')
+            FROM generation_run_datasets d
+            WHERE d.run_id = r.id
+            ORDER BY d.id
+        ) AS dataset_source_types
     FROM generation_runs r
     WHERE r.status = 'success'
     ORDER BY r.started_at DESC
@@ -321,7 +343,12 @@ def dashboard_run_row_to_dict(row: Any) -> Dict[str, Any]:
         "providerTypeLabel": "Sem IA" if not use_ai_val else _provider_type_label(row["provider_type"]),
         "extractionEngine": normalize_extraction_engine(row["extraction_engine"]),
         "resultPath": result_path_fallback,
-        "fileLabel": _recent_run_file_label(row["folder"], row["dataset_names"], datasets_count),
+        "fileLabel": _recent_run_file_label(
+            row["folder"],
+            row["dataset_names"],
+            datasets_count,
+            _row_field(row, "dataset_source_types"),
+        ),
         "datasets": datasets,
     }
 
@@ -429,8 +456,8 @@ def update_run_success(
                 conn.execute(
                     """
                     INSERT INTO generation_run_datasets
-                    (run_id, dataset_name, num_tables, num_columns, num_measures, num_relationships, num_calculation_groups, num_parameters, result_path, extraction_seconds, ai_seconds, doc_seconds, duration_seconds)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (run_id, dataset_name, num_tables, num_columns, num_measures, num_relationships, num_calculation_groups, num_parameters, result_path, extraction_seconds, ai_seconds, doc_seconds, duration_seconds, source_type)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         run_id,
@@ -446,6 +473,7 @@ def update_run_success(
                         _coerce_optional_float(ds.get("ai_seconds")),
                         _coerce_optional_float(ds.get("doc_seconds")),
                         _coerce_optional_float(ds.get("duration_seconds")),
+                        (ds.get("source_type") or "pbix"),
                     ),
                 )
         conn.commit()
@@ -518,6 +546,7 @@ def compute_datasets_summary(
     dataset_names = []
     dataset_result_paths: Dict[str, str] = {}
     meta_dataset_timings: Dict[str, Dict[str, Any]] = {}
+    source_types_by_name: Dict[str, str] = {}
     meta_path = os.path.join(result_path, "metadata_run.json")
     if os.path.isfile(meta_path):
         try:
@@ -536,6 +565,10 @@ def compute_datasets_summary(
                 for name, timings in raw_timings.items():
                     if isinstance(timings, dict):
                         meta_dataset_timings[str(name)] = timings
+            source_types_by_name: Dict[str, str] = {}
+            for item in meta.get("sources") or []:
+                if isinstance(item, dict) and item.get("display_name"):
+                    source_types_by_name[str(item["display_name"])] = str(item.get("source_type") or "pbix")
         except Exception:
             pass
     if not dataset_names:
@@ -576,6 +609,7 @@ def compute_datasets_summary(
         summary.append({
             "dataset_name": name,
             "result_path": dataset_result_path,
+            "source_type": source_types_by_name.get(name, "pbix"),
             "num_tables": num_tables,
             "num_columns": num_columns,
             "num_measures": num_measures,

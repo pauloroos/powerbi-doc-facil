@@ -1,0 +1,14 @@
+{
+  "config": "{\"version\":\"5.0\"}",
+  "layoutOptimization": 0,
+  "resourcePackages": [],
+  "themeCollection": {
+    "baseTheme": {
+      "name": "CY24SU10",
+      "type": 2,
+      "version": "5.55"
+    }
+  },
+  "filters": "[]",
+  "publicCustomVisuals": []
+}
